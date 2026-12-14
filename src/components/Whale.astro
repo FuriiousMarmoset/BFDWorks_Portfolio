@@ -1,0 +1,26 @@
+---
+// THE DEEP: after the MetLife closer, the page bottoms out at sperm-whale-vs-giant-squid depth; the
+// engraving marks how far down the visitor has scrolled. Placement: the 16:9 art canvas at viewport
+// scale, pushed 21vw off the left edge (the fluke crops mid-ink), no vertical shift, riding the page's
+// #EEEDE9 ground. [WHALE DEPTH] in main.js adds the slow scroll-linked drift, so the whale rises gently
+// as the visitor scrolls past it.
+---
+<section id="section-whale" class="section">
+  {/* "The End" copperplate: a letter-spaced rendering baked into the PNG (do not re-typeset from the
+      font), full viewport width, hugging the section bottom with a 1.25vw gap. First in the DOM so the
+      whale's ink paints over the swashes where they cross. */}
+  <img
+    class="the-end"
+    src="/assets/THE_END_.webp"
+    alt="The End"
+    loading="lazy"
+    decoding="async"
+  />
+  <img
+    class="whale-art"
+    src="/assets/WHALE_.webp"
+    alt="Engraving of a sperm whale entangled with a giant squid"
+    loading="lazy"
+    decoding="async"
+  />
+</section>

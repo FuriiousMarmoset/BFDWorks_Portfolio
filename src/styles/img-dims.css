@@ -1,0 +1,96 @@
+/* ── IMG INTRINSIC RATIOS (GENERATED) ──
+   One aspect-ratio rule per referenced asset so every <img> reserves
+   its box before its bytes arrive (unsized imgs cause layout shift).
+   Attribute selectors catch template-generated imgs too; aspect-ratio
+   only informs pre-load layout and never changes how a loaded image
+   renders. Regenerate after adding assets. */
+img[src="/assets/ABOUT_BRYAN_.jpg"] { aspect-ratio: 3 / 4; }
+img[src="/assets/PGE_MAP_REF_.webp"] { aspect-ratio: 16 / 9; }
+img[src="/assets/AMZ_LOOP_poster.jpg"] { aspect-ratio: 16 / 9; }
+img[src="/assets/BROADWAY_BURST_poster.jpg"] { aspect-ratio: 1 / 1; }
+img[src="/assets/BROADWAY_B_poster.jpg"] { aspect-ratio: 2 / 1; }
+img[src="/assets/BROADWAY_LEAGUE_LOGO.png"] { aspect-ratio: 120 / 29; }
+img[src="/assets/BROADWAY_poster.webp"] { aspect-ratio: 15 / 41; }
+img[src="/assets/BW_OOH_1_.webp"] { aspect-ratio: 881 / 1277; }
+img[src="/assets/BW_OOH_2_.webp"] { aspect-ratio: 881 / 1277; }
+img[src="/assets/BW_OOH_3_.webp"] { aspect-ratio: 881 / 1277; }
+img[src="/assets/BW_OOH_4_.webp"] { aspect-ratio: 881 / 1277; }
+img[src="/assets/B_15.png"] { aspect-ratio: 529 / 298; }
+img[src="/assets/B_30.png"] { aspect-ratio: 529 / 298; }
+img[src="/assets/CHORUS_LINE_II_.webp"] { aspect-ratio: 256 / 95; }
+img[src="/assets/CROWD_1_WAS.png"] { aspect-ratio: 16 / 9; }
+img[src="/assets/CROWD_2_THAT.png"] { aspect-ratio: 16 / 9; }
+img[src="/assets/CROWD_3_OPRAH.png"] { aspect-ratio: 16 / 9; }
+img[src="/assets/CROWD_4_ON.png"] { aspect-ratio: 16 / 9; }
+img[src="/assets/CROWD_5_THE.png"] { aspect-ratio: 16 / 9; }
+img[src="/assets/CROWD_6_VO.png"] { aspect-ratio: 16 / 9; }
+img[src="/assets/CROWD_7_YALL.png"] { aspect-ratio: 16 / 9; }
+img[src="/assets/CROWD_BG.jpg"] { aspect-ratio: 16 / 9; }
+img[src="/assets/DD_BEACH_.webp"] { aspect-ratio: 16 / 9; }
+img[src="/assets/DD_DASH_poster.jpg"] { aspect-ratio: 16 / 9; }
+img[src="/assets/DD_PHONES_.webp"] { aspect-ratio: 4 / 3; }
+img[src="/assets/DD_POSTERS_poster.jpg"] { aspect-ratio: 24 / 13; }
+img[src="/assets/DD_PREWAR_5.webp"] { aspect-ratio: 16 / 9; }
+img[src="/assets/DENMAN_FULL_.webp"] { aspect-ratio: 2074 / 1123; }
+img[src="/assets/FIN_BG_II.webp"] { aspect-ratio: 16 / 9; }
+img[src="/assets/FIN_BG_III_.webp"] { aspect-ratio: 16 / 9; }
+img[src="/assets/FIN_NCAA_A_poster.jpg"] { aspect-ratio: 4 / 3; }
+img[src="/assets/FIN_NCAA_B_poster.jpg"] { aspect-ratio: 4 / 3; }
+img[src="/assets/FIN_RADAR_.webp"] { aspect-ratio: 16 / 9; }
+img[src="/assets/FIN_USER_.webp"] { aspect-ratio: 356 / 201; }
+img[src="/assets/GOODYEAR_BG_.webp"] { aspect-ratio: 1904 / 1187; }
+img[src="/assets/GY_BLIMP_.webp"] { aspect-ratio: 2560 / 1707; }
+img[src="/assets/GY_CHECK_.webp"] { aspect-ratio: 922 / 611; }
+img[src="/assets/GY_DRAWING_.webp"] { aspect-ratio: 922 / 611; }
+img[src="/assets/ICE_CLOUD_A_.webp"] { aspect-ratio: 1400 / 830; }
+img[src="/assets/ICE_CLOUD_B_.webp"] { aspect-ratio: 1600 / 705; }
+img[src="/assets/HERO_poster.webp"] { aspect-ratio: 16 / 9; }
+img[src="/assets/INFO_.webp"] { aspect-ratio: 2074 / 1123; }
+img[src="/assets/JELLO_LOOP_poster.jpg"] { aspect-ratio: 16 / 9; }
+img[src="/assets/JELLO_STICKER_.webp"] { aspect-ratio: 1903 / 686; }
+img[src="/assets/LINKEDIN_ICON_.webp"] { aspect-ratio: 1 / 1; }
+img[src="/assets/LION_poster.webp"] { aspect-ratio: 643 / 340; }
+img[src="/assets/MS_BG_II_.webp"] { aspect-ratio: 512 / 287; }
+img[src="/assets/MS_LOGO_LOCKUP_.png"] { aspect-ratio: 1007 / 216; }
+img[src="/assets/PHONE_ART_.webp"] { aspect-ratio: 1462 / 2713; }
+img[src="/assets/PHONE_ART_3.webp"] { aspect-ratio: 1462 / 2713; }
+img[src="/assets/PHONE_ART_4.webp"] { aspect-ratio: 1462 / 2713; }
+img[src="/assets/PHONE_ART_5.webp"] { aspect-ratio: 1462 / 2713; }
+img[src="/assets/PHONE_ART_6.webp"] { aspect-ratio: 1462 / 2713; }
+img[src="/assets/PHONE_ART_7.webp"] { aspect-ratio: 1462 / 2713; }
+img[src="/assets/PHONE_ART_8.webp"] { aspect-ratio: 1462 / 2713; }
+img[src="/assets/PHONE_ART_9.webp"] { aspect-ratio: 1462 / 2713; }
+img[src="/assets/PHONE_ART_10.webp"] { aspect-ratio: 1462 / 2713; }
+img[src="/assets/PHONE_ART_11.webp"] { aspect-ratio: 1462 / 2713; }
+img[src="/assets/PHONE_ART_12.webp"] { aspect-ratio: 1462 / 2713; }
+img[src="/assets/PHONE_ART_13.webp"] { aspect-ratio: 1462 / 2713; }
+img[src="/assets/PHONE_ART_14.webp"] { aspect-ratio: 1462 / 2713; }
+img[src="/assets/SEAMLESS_BG_4_poster.jpg"] { aspect-ratio: 16 / 9; }
+img[src="/assets/SEAMLESS_BG_V3_poster.jpg"] { aspect-ratio: 9 / 16; }
+img[src="/assets/SEAMLESS_LOGO_.webp"] { aspect-ratio: 1280 / 499; }
+img[src="/assets/TIB_BB2_poster.jpg"] { aspect-ratio: 96 / 73; }
+img[src="/assets/VIBES_.png"] { aspect-ratio: 281 / 251; }
+img[src="/assets/b_2_30.png"] { aspect-ratio: 529 / 298; }
+/* ── Additions (assets added later; same contract as above: pre-load
+   reservation only). width/height attributes are not used here: with no
+   global img{height:auto}, the height attr fixes the box wherever
+   CSS sets only width, which stretches the Goodyear + Trump radar
+   full-bleeds. aspect-ratio cannot do that. ── */
+img[src="/assets/TRUMP_HERO_II_.webp"] { aspect-ratio: 2560 / 1707; }
+img[src="/assets/TRUMP_03_.webp"] { aspect-ratio: 2000 / 1500; }
+img[src="/assets/TRUMP_04_.webp"] { aspect-ratio: 2000 / 1333; }
+img[src="/assets/TRUMP_05_II_.webp"] { aspect-ratio: 900 / 480; }
+img[src="/assets/TRUMP_07_.webp"] { aspect-ratio: 800 / 534; }
+img[src="/assets/TRUMP_06_WIDE_.webp"] { aspect-ratio: 2000 / 1333; }
+img[src="/assets/TRUMP_FIRE_.webp"] { aspect-ratio: 1 / 1; }
+img[src="/assets/PGE_LOGO_.png"] { aspect-ratio: 800 / 798; }
+img[src="/assets/METLIFE_LOGO_.png"] { aspect-ratio: 600 / 129; }
+img[src="/assets/METLIFE_SNOOPY_.webp"] { aspect-ratio: 476 / 412; }
+img[src="/assets/HAND_POINT_.webp"] { aspect-ratio: 112 / 160; }
+img[src="/assets/WHALE_.webp"] { aspect-ratio: 16 / 9; }
+/* Ai Native (Almost) stills, native sizes: each a hair off 16:9, so exact ratios. */
+img[src="/assets/DORITOS_01_.webp"] { aspect-ratio: 1556 / 874; }
+img[src="/assets/DORITOS_CHIP_.webp"] { aspect-ratio: 1560 / 878; }
+img[src="/assets/DORITOS_03_.webp"] { aspect-ratio: 1554 / 876; }
+img[src="/assets/DORITOS_04_.webp"] { aspect-ratio: 1562 / 878; }
+img[src="/assets/THE_END_.webp"] { aspect-ratio: 3200 / 1159; }

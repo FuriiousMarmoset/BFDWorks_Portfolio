@@ -1,0 +1,40 @@
+---
+// Site nav — fixed top-left hamburger ("spring" animation from Jon Suh's
+// hamburgers library, MIT) that appears once the hero unlocks (visibility is
+// pure CSS off the html.hero-locked class, so there is no hero coupling) and
+// hides again when the hero re-locks at the top. Clicking it cascades the
+// project list down in left-aligned pills; clicking a pill smooth-scrolls to
+// the top of that section.
+//
+// ── TO KILL THIS FEATURE ──
+// Set SHOW_SITE_NAV = false in src/pages/index.astro. That removes the
+// markup; the nav JS in main.js no-ops (it bails when [data-site-nav] is
+// absent) and the "SITE NAV" CSS block in global.css goes inert. Delete this
+// file + that CSS block + the main.js block + sections.js navLabel/navTarget
+// fields whenever you want the code gone for good.
+import { sections, linkSlug } from '../data/sections.js';
+
+const items = sections
+  .filter((s) => s.visible && s.navLabel && s.navTarget)
+  .sort((a, b) => a.order - b.order);
+---
+<nav class="site-nav" data-site-nav aria-label="Projects">
+  <button class="hamburger hamburger--spring" type="button" data-nav-toggle aria-label="Project menu" aria-expanded="false">
+    <span class="hamburger-box">
+      <span class="hamburger-inner"></span>
+    </span>
+  </button>
+  <ul class="site-nav-list">
+    {items.map((s, i) => (
+      <li style={`--nav-i: ${i};`}>
+        <a class="site-nav-pill" href={`#${s.navTarget}`} data-nav-link data-link={linkSlug(s.navLabel)}>{s.navLabel}</a>
+      </li>
+    ))}
+  </ul>
+</nav>
+{/* Project counter: NN/NN in the right gutter, info-card mono, vertically centered on the burger, same
+    difference blend. Deliberately a sibling of .site-nav, not a child: it must show from DoorDash on,
+    before the menu-maker delivers the burger (nav-undelivered hides the nav), and the delivery's
+    scale(0.6) beat would both scale it and (a transform on an ancestor) steal its fixed viewport
+    anchoring. Driven by [PROJECT COUNTER] in main.js. */}
+<div class="proj-counter" data-proj-counter aria-hidden="true"></div>

@@ -1,0 +1,1002 @@
+---
+// Shared case-study section. Each case study is a data entry (see src/data/caseStudies.js) rendered by this
+// component instead of copy-pasted markup.
+//
+// `blocks` controls which pieces render and in what order — case studies
+// aren't forced into one fixed shape (e.g. Microsoft is [cover, video];
+// DoorDash is [video, cover, posters, loop]).
+//
+// Props:
+//   id           section id (string)
+//   blocks       array of 'cover' | 'video' | 'posters' | 'phones' | 'social' | 'loop', in render order
+//   wordmark     brand name text
+//   logo         { type: 'svg', markup: string } | { type: 'img', src: string }
+//   bgImage      cover block background image src
+//   bgPosition   CSS object-position for bgImage (default '50% 50%')
+//   imgAlt       alt text for bgImage
+//   contentTop   CSS top offset for the logo/copy overlay (default '44%')
+//   hlColor      copy highlight background color (default '#000')
+//   copy         copy paragraph text (plain text, wrapped in the .hl span)
+//   videoSrc     self-hosted film URL (src/data/media.js), used by the
+//                'video' block
+//   videoPoster  poster still for videoSrc (paints before playback)
+//   videoLabel   accessible label for the film, used by the 'video' block
+//   postersLoop  { webm, mp4, poster } silent looping clip used by the
+//                'posters' block (same width as the 'video' block's
+//                video-frame, with matching vertical padding)
+//   phonesImg    image src used by the 'phones' block (full-bleed width,
+//                same vertical padding as the 'posters' block)
+//   socialVideos array of { webm, mp4, poster } silent looping clips for
+//                the 'social' block (same width as the 'posters' block);
+//                auto-advances one slide per socialInterval, driven by
+//                main.js (which restarts each clip as it slides in)
+//   socialInterval  ms between carousel advances (default 6330, matched
+//                to each clip's own loop duration so the slide change lands
+//                right as the visible clip finishes a loop)
+//   loop         { webm, mp4, poster } used by the 'loop' block
+import { FACE_HOME } from '../data/hero.js';
+import HeroFace from './HeroFace.astro';
+interface Logo {
+  type: 'svg' | 'img';
+  markup?: string;
+  src?: string;
+}
+interface LoopAsset {
+  webm: string;
+  mp4: string;
+  poster: string;
+}
+interface Intro {
+  /* 'social' renders the split layout: title + copy left, a vertical
+     9:16 clip in a white phone outline right (stacks under the
+     copy below 900px). Default (unset) is the goldfront-style image
+     intro. */
+  variant?: 'social';
+  image?: string;
+  imageAlt?: string;
+  /* CSS object-position for the cropped hero, e.g. '50% 75%' — biases the
+     crop window when the subject isn't centered (default: center). */
+  focus?: string;
+  /* Self-hosted film URL for the 'social' variant's phone-frame clip
+     (9:16 vertical source; PG&E's TinMan cut is 720×1280). */
+  phoneSrc?: string;
+  phonePoster?: string;
+  /* Full-bleed background photos behind the social intro: the section
+     shows one at a time and swaps to the next every time the section is
+     passed ([data-bg-swap] in main.js — swap fires while off-screen,
+     crossfade covers any visible edge case). */
+  bgImages?: string[];
+  /* Full-bleed looping BG VIDEO behind the social intro (Seamless):
+     covers the 16:9 panel, lazy-started via data-lazy-play. */
+  bgVideo?: LoopAsset;
+  /* Phone-only counterpart (Seamless): a 9:16 cut the phone
+     sheet turns into the in-flow block under the copy; display: none on
+     every other device, so it never intersects, plays or fetches there. */
+  bgVideoPhone?: LoopAsset;
+  /* Map (PG&E): ref = the fully-composed board image,
+     shown verbatim as the panel bg; overlay = pixel-registered
+     colored linework the [MAP BEADS] canvas engine samples (alpha =
+     where lines are, RGB = each bead's tint) to send tiny lights
+     running down the lines away from the cursor. Same dimensions,
+     same aspect as the 16:9 panel. Desktop-pointer experiment only. */
+  mapFx?: { ref: string; overlay: string };
+  /* Per-section phone frame art (defaults to PHONE_ART_2). */
+  phoneArt?: string;
+  /* Press quote under the body copy (Seamless/Gizmodo): rises in after
+     the copy via the same cascade chain, 0.3s later. */
+  quote?: { text: string; source: string };
+  /* Brand logo above the title (Seamless badge), left-aligned with it. */
+  logoImg?: { src: string; alt?: string };
+  /* Brand logo INSIDE the big title (MetLife):
+     rendered after the last title word as one more cascading .word,
+     the art's bottom sitting on the text baseline.
+     Height rides --title-logo-h (em of the title size) in global.css.
+     Standard-intro branch only — the social variant doesn't wire it. */
+  titleLogo?: { src: string; alt?: string; video?: { mov: string; webm: string } };
+  /* Flipped layout (first used by Microsoft): title + copy on TOP, the
+     framed media below. */
+  mediaBelow?: boolean;
+  /* When set (standard variant), the framed media is the case film: the
+     photo posters the 16:9 frame and fades to the playing self-hosted
+     film once the frame scrolls into view ([data-intro-media] in
+     main.js). */
+  videoSrc?: string;
+  videoPoster?: string;
+  videoLabel?: string;
+  /* Silent looping clip (gif-style) as the framed intro media instead of
+     a still — same .cs-intro-img crop geometry, lazy-started by main.js
+     (data-lazy-play). First used by Amazon (Climate Pledge animation). */
+  loop?: LoopAsset;
+  /* A live page as the framed intro media (Mr. Zoo: the
+     /mrzoo hero, running, at /embed/mrzoo-hero): the page lays out on a
+     fixed w x h stage and [EMBED FIT] below scales it to the frame's box
+     (cover, centred), so its composition holds at every width and the
+     pointer still lands where it looks. Lazy-loaded with the frame. */
+  embed?: { src: string; title: string; w: number; h: number };
+  /* THE SPLIT (Mr. Zoo): under the framed
+     media, title + copy left and `sideFilm` right, beside the title's
+     widest line, its top on the title's. The film has the shared
+     case-film HUD + Unmute pill at its own aspect.
+     `loops`: ONE frame across the full
+     width, the demos taking turns in it — each plays through once,
+     slides out left as the next slides in from the right, round and
+     round ([DEMO ROTATION] below). The frame is the union of their
+     windows (`win`, in the `frame`'s px), so each sits where its own
+     frame puts it; `cap` is its caption at a point in that frame (its
+     centre, the caps 16 px under). Alpha pairs: HEVC .mov for Safari,
+     VP9 .webm for the rest, held in the template till near the screen.
+     `stars` lays the /mrzoo page's pixel night behind the whole
+     intro; `city` puts the /mrzoo city, building itself, full-bleed at
+     its foot (an embed page, like `embed`). */
+  sideFilm?: { src: string; poster: string; label: string; aspect: string };
+  loops?: Array<{ hevc: string; webm: string; poster: string; label: string; frame: [number, number]; win: [number, number, number, number]; cap?: { text: string; at: [number, number]; phoneLeft?: number } }>;
+  stars?: boolean;
+  city?: { src: string; title: string };
+  /* THE SPLIT only: a button under the copy, in Mr. Zoo's own style
+     (cyan, glowing, charging up on hover), `text` then
+     `arrow` (its loop on hover); it opens its page in a new tab */
+  cta?: { text: string; arrow: string; href: string };
+  /* Logo overlaid on the framed media (first used by Microsoft): left/
+     top/width are percentages of the media box (top pairs with a
+     translateY(-50%) so it reads as the lockup's vertical CENTER). */
+  overlayLogo?: { src: string; alt?: string; left: string; top: string; width: string };
+  /* Decorative sticker pinned over the intro (first used by Jell-O):
+     placement/rotation via CSS vars on .cs-intro-sticker; it may
+     straddle the seam into the block below. */
+  sticker?: { src: string; right: string; bottom: string; width: string; rotate: string };
+  /* Fact grid (first used by DoorDash): when set,
+     the SAME title + copy elements re-seat inside a ruled grid —
+     PROJECT + title left, CLIENT/AGENCY right, OVERVIEW + copy across
+     the bottom (.cs-intro-grid in global.css). Hairlines ride
+     currentColor, so the grid wears the section's own type color.
+     awards/metrics: the OVERVIEW row splits like the
+     title row — copy left, labeled fact cells right, the vertical
+     rule running through both rows. AWARDS and METRICS share the one
+     treatment — metrics is how metric numbers
+     get highlighted: name is the NUMBER, detail what it counts. Both
+     present → they stack with a hairline between, like CLIENT/AGENCY.
+     Entries render stacked with hairlines between;
+     awardsRow/metricsRow: true lays that cell's entries side by side
+     split by vertical hairlines instead. */
+  /* THE STAGE (Bespoke Brand Sites): the whole section is a background video, so the website walk-through keeps
+     its vibe. No framed media at the top; the fact grid opens on the grid's usual
+     photo -> grid gap, and the section runs on a full-bleed silent loop behind it. `desk` is 16:9 whose top
+     `band` (a fraction of its height) is bare background, tucked under the grid; `phone` is its own cut (4:5) the
+     phone sheet shows in place of it. Sources held in the template till the loop nears (data-lazy-play). */
+  stage?: { desk: LoopAsset; band: number; phone?: LoopAsset; label: string };
+  meta?: {
+    client?: string;
+    agency?: string;
+    awards?: Array<{ name: string; detail?: string }>;
+    awardsRow?: boolean;
+    metrics?: Array<{ name: string; detail?: string }>;
+    metricsRow?: boolean;
+    /* Small decorative art under the METRICS entries (MetLife's
+       Snoopy) — fills the cell's dead space
+       below the stat line. Sized by .cs-ig-fact-art in global.css. */
+    metricsArt?: { src: string; alt?: string };
+  };
+  title: string;
+  copy: string;
+}
+interface Props {
+  id: string;
+  /* Optional visual skin stamped as data-skin on the <section> (the
+     Seamless pink/cream toggle keys its color rules off it). */
+  skin?: string;
+  blocks: Array<'intro' | 'cover' | 'video' | 'posters' | 'phones' | 'social' | 'beach' | 'radar' | 'photos' | 'gifvideo' | 'loop'>;
+  intro?: Intro;
+  wordmark: string;
+  logo?: Logo;
+  bgImage?: string;
+  bgPosition?: string;
+  imgAlt?: string;
+  contentTop?: string;
+  contentBottom?: string;
+  hlColor?: string;
+  logoGap?: string;
+  logoRadius?: string;
+  logoWidth?: string;
+  logoHeight?: string;
+  copy?: string;
+  videoSrc?: string;
+  videoPoster?: string;
+  videoLabel?: string;
+  postersLoop?: LoopAsset;
+  phonesImg?: string;
+  beachImg?: string;
+  perchImg?: string;
+  radarImg?: string;
+  photoRow?: Array<{ src: string; alt?: string }>;
+  gifVideo?: string;
+  gifVideoAv1?: string;
+  socialVideos?: LoopAsset[];
+  socialInterval?: number;
+  loop?: LoopAsset;
+  /* 'feature' closer block: intro-style title + copy rendered in black on
+     the section's light background, then a standard 80vw film frame.
+     spotPool: optional ORDERED [{src,poster}] list — [SLOT TITLE] in
+     main.js advances through it (wrapping) on each title click;
+     videoSrc should be the pool's first entry so load #1 and no-JS
+     agree. First used by the Random Broadcast Spot section. */
+  feature?: { title: string; copy: string; videoSrc: string; videoPoster?: string; videoLabel?: string; spotPool?: Array<{ src: string; poster: string; agency?: string; client?: string }> };
+  /* 'videopair' block: two silent looping clips side by side in the
+     photo-row geometry (combined 80vw, 2vw gap), 4:3 cells. */
+  videoPair?: Array<LoopAsset & { alt?: string }>;
+  /* Decorative parallax clouds pinned over the whole section (first
+     used by Goodyear). x/y/w are CSS lengths against
+     the section box; speed is the [CLOUD PARALLAX] factor — POSITIVE
+     rides ahead of the scroll (foreground), NEGATIVE lags behind it
+     (far sky). front:true paints over the media (z 2), default sits
+     behind everything in-flow (z -1, needs the section isolated). */
+  clouds?: Array<{ src: string; x: string; y: string; w: string; speed: number; front?: boolean; behind?: boolean; flip?: boolean; o?: number }>;
+}
+const {
+  id, skin, blocks, wordmark, logo, intro,
+  bgImage, bgPosition = '50% 50%', imgAlt = '',
+  contentTop = '44%', contentBottom, hlColor = '#000',
+  logoGap = '6px', logoRadius = '0', logoWidth = '34px', logoHeight = '34px',
+  copy = '', videoSrc, videoPoster, videoLabel = wordmark, postersLoop, phonesImg, beachImg, perchImg, radarImg, photoRow, gifVideo, gifVideoAv1,
+  socialVideos, socialInterval = 6330, loop, feature, videoPair, clouds,
+} = Astro.props as Props;
+// Content can be anchored from the top or the bottom of the section.
+// Bottom-anchoring is preferable for blocks whose height varies (e.g. with
+// copy length or viewport), since the block grows upward and never risks
+// its bottom edge sliding past .cs-cover's clipped boundary.
+const contentPos = contentBottom
+  ? `--cs-content-top:auto; --cs-content-bottom:${contentBottom};`
+  : `--cs-content-top:${contentTop}; --cs-content-bottom:auto;`;
+// Cascade-title parsing, shared by the intro variants and the feature
+// closer. '\n' in a title forces a line break (each line renders as a
+// block .line span); the cascade's --index keeps counting across lines so
+// the stagger flows through the whole title. Words join with   — a
+// plain trailing space gets trimmed at each inline-block .word's boundary.
+// delay = when the copy fade starts (last word's stagger + its rise).
+const parseTitle = (t: string) => {
+  const lines = t.split('\n').map((l) => l.split(' '));
+  const offsets = lines.map(
+    (_, li) => lines.slice(0, li).reduce((n, ws) => n + ws.length, 0)
+  );
+  const words = lines.reduce((n, ws) => n + ws.length, 0);
+  return { lines, offsets, delay: ((words - 1) * 0.15 + 0.625).toFixed(3) };
+};
+// Copy markers: [[...]] renders as a reversed-color <mark class="copy-hl">
+// pill (colors per section in global.css); **...** renders as plain bold
+// (<strong class="copy-b">, Work Sans 600); [text](url) renders as a
+// same-ink underlined <a class="copy-link"> opening in a new tab (first
+// used by the Trump Machine collaborator credits); ![alt](src) renders
+// as a 1em inline <img class="copy-icon"> — an emoji-sized glyph image
+// (first used by the recast hint's pointing hand). Links/images parse
+// only in plain segments — not inside [[...]] pills or **...** bold.
+// A newline in a plain segment is a PHONE-ONLY line break (first used by
+// Seamless): it renders as a space plus <br class="phone-br">, which
+// global.css hides and the phone sheet turns back on, so the desktop's
+// wider column keeps its natural wrap and a 402pt phone breaks where the
+// eye wants it.
+const parseLinks = (s: string) => {
+  const parts = s.split(/(!?)\[([^\]]+)\]\(([^)\s]+)\)/);
+  const out: Array<{ kind: string; t: string; href?: string }> = [];
+  const pushText = (t: string) => t.split('\n').forEach((line, n) => { if (n > 0) out.push({ kind: 'br', t: '' }); if (line) out.push({ kind: 'txt', t: line }); });
+  for (let k = 0; k < parts.length; k += 4) {
+    if (parts[k]) pushText(parts[k]);
+    if (parts[k + 2] !== undefined) out.push({ kind: parts[k + 1] === '!' ? 'icon' : 'link', t: parts[k + 2], href: parts[k + 3] });
+  }
+  return out;
+};
+const renderCopy = (t: string) =>
+  t.split(/\[\[|\]\]/).flatMap((seg, i) =>
+    i % 2 === 1
+      ? [{ kind: 'hl', t: seg }]
+      : seg.split('**').flatMap((s2, j) =>
+          j % 2 === 1 ? [{ kind: 'b', t: s2 }] : parseLinks(s2)));
+const introTitle = intro ? parseTitle(intro.title) : null;
+const titleLines = introTitle ? introTitle.lines : [];
+const lineOffsets = introTitle ? introTitle.offsets : [];
+// A title logo occupies one more cascade slot after the last word, so
+// the copy fade waits one more stagger step for it.
+const copyDelay = introTitle
+  ? (intro?.titleLogo ? (parseFloat(introTitle.delay) + 0.15).toFixed(3) : introTitle.delay)
+  : '0.625';
+const featureTitle = feature ? parseTitle(feature.title) : null;
+// the demos' shared frame: the union of their windows (THE SPLIT's `loops`)
+const demoBox = intro?.loops?.length ? (() => {
+  const w = intro.loops.map((l) => l.win);
+  const x0 = Math.min(...w.map((b) => b[0])), y0 = Math.min(...w.map((b) => b[1]));
+  const x1 = Math.max(...w.map((b) => b[2])), y1 = Math.max(...w.map((b) => b[3]));
+  return { x0, y0, w: x1 - x0, h: y1 - y0 };
+})() : null;
+const pct = (v: number) => `${(v * 100).toFixed(3)}%`;
+// '|' in copy = a DESKTOP line break (Mr. Zoo's ragged lines): a space + <br class="desk-br">, shown on
+// desktop, hidden on phones (the space keeps the words apart there, the copy wraps on its own). A paragraph that has
+// them runs at the width of its longest line (global.css)
+const deskBreaks = (t: string) => t.split('|');
+// [CLS] NOTE: image box reservation lives in
+// img-dims.css (one aspect-ratio rule per asset; extend it when adding
+// assets). Do NOT use width/height ATTRIBUTES here: this stylesheet
+// has no global `img { height: auto }`, so the height attribute
+// becomes a FIXED pixel height wherever CSS sets only the width, which
+// stretches the Goodyear and Trump full-bleed radar images.
+// Fact cells for the intro grid's row 2 (AWARDS / METRICS): one shared
+// treatment, the label is the only difference. Declared order is fixed
+// awards-then-metrics; either alone (or both) splits the OVERVIEW row.
+const introFacts = intro?.meta
+  ? [
+      { label: 'Awards', entries: intro.meta.awards, row: intro.meta.awardsRow },
+      { label: 'Metrics', entries: intro.meta.metrics, row: intro.meta.metricsRow, art: intro.meta.metricsArt },
+    ].filter((f) => f.entries && f.entries.length > 0)
+  : [];
+---
+<section id={id} data-project class="section">
+  {clouds && (
+    <div class="cs-clouds" aria-hidden="true">
+      {clouds.map((c) => (
+        <img
+          class={`cs-cloud${c.front ? ' cs-cloud--front' : ''}${c.behind ? ' cs-cloud--behind' : ''}`}
+          src={c.src} alt="" loading="lazy" decoding="async"
+          data-cloud-speed={c.speed}
+          style={`--cleft:${c.x}; --ctop:${c.y}; --cw:${c.w};${c.flip ? ' --cflip:-1;' : ''}${c.o != null ? ` opacity:${c.o};` : ''}`}
+        />
+      ))}
+    </div>
+  )}
+  {blocks.map((block) => {
+    if (block === 'intro' && intro && intro.variant === 'social') {
+      // Social intro: same near-black frame as the goldfront-style intro,
+      // but split — title + copy left, a vertical (9:16) social clip in a
+      // line-art phone frame right. The clip embeds like the case films
+      // (muted autoplay + loop, the shared film HUD on hover, our Unmute
+      // pill for sound — browsers don't allow audible autoplay) and
+      // lazy-loads through the same .case-video[data-src] observer.
+      // Title + copy as consts so the fact-grid path (PG&E) can re-seat
+      // them, same pattern as the standard branch below.
+      // eager: the social panel's title is vertically CENTERED in a
+      // 16:9 board — when the panel is the page's last section
+      // (Seamless), the standard trigger line (bottom 30%) is
+      // unreachable at max scroll and the cascade would never fire.
+      // The eager profile fires at a shallower line.
+      const socialTitle = (
+            <h2 class="cs-intro-title" data-animate-title="eager">
+              {titleLines.map((ws, li) => (
+                <>
+                {li > 0 && ' '}
+                <span class="line">
+                  {ws.map((w, wi) => (
+                    <span class="word" style={`--index:${lineOffsets[li] + wi}`}>{wi < ws.length - 1 ? w + ' ' : w}</span>
+                  ))}
+                </span>
+              </>
+              ))}
+            </h2>
+      );
+      {/* .copy-lines: inline wrapper so a per-LINE background can hug
+          the text (PG&E's legend-strip fill, box-decoration-break) —
+          unstyled everywhere else. */}
+      const socialCopy = (
+            <p class="cs-intro-copy" style={`--copy-delay:${copyDelay}s`}><span class="copy-lines">{renderCopy(intro.copy).map((p_) => p_.kind === 'hl' ? <mark class="copy-hl">{p_.t}</mark> : p_.kind === 'b' ? <strong class="copy-b">{p_.t}</strong> : p_.kind === 'link' ? <a class="copy-link" href={p_.href} target="_blank" rel="noopener">{p_.t}</a> : p_.kind === 'icon' ? <img class="copy-icon" src={p_.href} alt={p_.t} loading="lazy" decoding="async" /> : p_.kind === 'br' ? <>{' '}<br class="phone-br" /></> : p_.t)}</span></p>
+      );
+      return (
+        <div class="block cs-intro cs-intro-social">
+          {((intro.bgImages && intro.bgImages.length > 0) || intro.bgVideo) && (
+            <div class="cs-intro-bgs" data-bg-swap aria-hidden="true">
+              {(intro.bgImages ?? []).map((src, i) => (
+                <img src={src} alt="" class={i === 0 ? 'is-active' : ''} loading="lazy" decoding="async" />
+              ))}
+              {intro.bgVideo && (
+                <video data-lazy-play muted loop playsinline preload="none" data-poster={intro.bgVideo.poster}>
+                  <source src={intro.bgVideo.webm} type="video/webm" />
+                  <source src={intro.bgVideo.mp4} type="video/mp4" />
+                </video>
+              )}
+            </div>
+          )}
+          {intro.bgVideoPhone && (
+            /* PHONE-ONLY BG film (Seamless): its OWN wrapper, not
+               a second child of .cs-intro-bgs — [data-bg-swap] in main.js
+               treats a wrap with >1 child as a slideshow and would swap the
+               two videos' .is-active every time the section left the
+               viewport. global.css hides the wrapper; mobile.css makes it
+               the 9:16 block under the copy. Sources ship parked in
+               data-held-src like the heavy loops, so the parser has nothing
+               to fetch anywhere; [PHONE SOURCE HOLD]'s release hands them
+               back (mp4 hoisted first on iOS) when the block nears. */
+            <div class="cs-intro-bgs-phone" aria-hidden="true">
+              <video data-lazy-play muted loop playsinline preload="none" data-poster={intro.bgVideoPhone.poster} data-held-src={`<source src='${intro.bgVideoPhone.webm}' type='video/webm'><source src='${intro.bgVideoPhone.mp4}' type='video/mp4'>`}></video>
+            </div>
+          )}
+          {intro.mapFx && (
+            <div class="cs-mapfx" aria-hidden="true">
+              <img class="cs-mapfx-ref" src={intro.mapFx.ref} alt="" loading="lazy" decoding="async" />
+              <canvas class="cs-mapfx-beads" data-map-beads data-overlay={intro.mapFx.overlay}></canvas>
+            </div>
+          )}
+          <div class="cs-social-row">
+          <div class="cs-intro-social-copy">
+            {intro.logoImg && (
+              <img class="cs-intro-brandlogo" src={intro.logoImg.src} alt={intro.logoImg.alt ?? `${wordmark} logo`} loading="lazy" decoding="async" />
+            )}
+            {socialTitle}
+            {socialCopy}
+            {intro.quote && (
+              <p class="cs-intro-quote" style={`--copy-delay:${(parseFloat(copyDelay) + 0.3).toFixed(3)}s`}>
+                “{intro.quote.text.split('\n').map((line, n) => (<>{n > 0 && <>{' '}<br class="phone-br" /></>}{line}</>))}”
+                <span class="src">—{intro.quote.source}</span>
+              </p>
+            )}
+          </div>
+          {intro.phoneSrc && (
+          /* THE LOCK (PG&E on phones): a runway
+             this frame pins inside while the film and the phone itself
+             fade up. display: contents everywhere else, so desktop —
+             and any phone where the lock is not armed — lays out
+             exactly as if this element were not here. */
+          <div class="phone-lock">
+          <div class="phone-lock-stage">
+          <div class="phone-frame">
+            <div class="phone-screen">
+              <video
+                class="case-video"
+                data-src={intro.phoneSrc} data-poster={intro.phonePoster}
+                muted loop playsinline data-hud preload="none"
+                aria-label={`${wordmark} social video`}
+              ></video>
+              <button class="sound-toggle" type="button" data-sound-toggle aria-label="Unmute video" aria-pressed="false">
+                <span class="label-off">Unmute</span>
+              </button>
+            </div>
+            {/* Phone frame: transparent line-art PNG (1462×2713 art bounds, lossless WebP) in baked
+                #FFDC8A ink — outline + camera ring + speaker line. The video floats inside with 8% side
+                air, a deep top bezel and a shallow bottom — see .phone-screen for the registration
+                percentages. */}
+            {/* _2: ink re-baked 20% toward white, #FFDC8A -> #FFE3A1, to match the copy color; a new
+                filename busts the stale cache. intro.phoneArt overrides per section (PG&E uses _3, the
+                70%-white bake; Seamless stays on _2). */}
+            <img class="phone-art" src={intro.phoneArt ?? '/assets/PHONE_ART_2.webp'} alt="" aria-hidden="true" loading="lazy" decoding="async" />
+          </div>
+          </div>
+          </div>
+          )}
+          </div>
+        </div>
+      );
+    }
+    if (block === 'intro' && intro) {
+      // Goldfront-style section intro (see the Robinhood case study at
+      // goldfront.com): the section's hero image framed in near-black,
+      // then a huge left-aligned title whose words cascade-rise on scroll
+      // (main.js [data-animate-title]), then the section copy — plain
+      // light text, no highlight pill.
+      // intro.mediaBelow flips the order (title + copy on top, media
+      // below — Microsoft), and intro.videoSrc turns the framed image into
+      // the case film: the photo posters a 16:9 frame over the self-hosted
+      // film and fades away once the frame is in view and the film is
+      // really playing ([data-intro-media] in main.js) — if autoplay is
+      // ever blocked the photo just stays until a tap, never a black box.
+      const media = intro.embed ? (
+        <div class="cs-intro-img cs-intro-embed" data-embed-fit data-ew={intro.embed.w} data-eh={intro.embed.h}>
+          <iframe src={intro.embed.src} title={intro.embed.title} loading="lazy"
+            style={`width:${intro.embed.w}px; height:${intro.embed.h}px;`}></iframe>
+        </div>
+      ) : intro.videoSrc ? (
+        <div class="cs-intro-media" data-intro-media>
+          <video
+            class="case-video"
+            data-src={intro.videoSrc} data-poster={intro.videoPoster}
+            muted loop playsinline data-hud preload="none"
+            aria-label={intro.videoLabel ?? `${wordmark} film`}
+          ></video>
+          <img class="cs-intro-img cs-intro-media-poster" src={intro.image} alt={intro.imageAlt ?? `${wordmark} campaign still`} style={intro.focus ? `object-position:${intro.focus}` : undefined} loading="lazy" decoding="async" />
+          <button class="sound-toggle" type="button" data-sound-toggle aria-label="Unmute video" aria-pressed="false">
+            <span class="label-off">Unmute</span>
+          </button>
+        </div>
+      ) : intro.loop ? (
+        <video class="cs-intro-img" data-lazy-play muted loop playsinline preload="none" data-poster={intro.loop.poster} aria-label={intro.imageAlt ?? `${wordmark} animation loop`}>
+          <source src={intro.loop.webm} type="video/webm" />
+          <source src={intro.loop.mp4} type="video/mp4" />
+        </video>
+      ) : (
+        <img class="cs-intro-img" src={intro.image} alt={intro.imageAlt ?? `${wordmark} campaign still`} style={intro.focus ? `object-position:${intro.focus}` : undefined} loading="lazy" decoding="async" />
+      );
+      // Optional logo overlaid on the framed media (Microsoft): the
+      // wrapper's box equals the media's, so the %-positions track the
+      // photo exactly at any viewport.
+      const framed = intro.overlayLogo ? (
+        <div class="cs-intro-mediawrap">
+          {media}
+          <img class="cs-intro-overlay-logo" src={intro.overlayLogo.src} alt={intro.overlayLogo.alt ?? wordmark}
+            style={`left:${intro.overlayLogo.left}; top:${intro.overlayLogo.top}; width:${intro.overlayLogo.width};`}
+            loading="lazy" decoding="async" />
+        </div>
+      ) : media;
+      // THE FACE SWITCH (FACE_HOME = 'doordash', src/data/hero.js): the
+      // hero's emoji face lives in the DoorDash hero photo. #ddFaceFrame is
+      // the box it lives, chases and dies in (main.js finds it by id; it
+      // clips the heart and the buried 20% of the corpse like the hero
+      // window did); its CSS is the 'doordash' <style> in Layout.astro's
+      // head. FACE_HOME = 'hero' renders the photo alone.
+      const faced = FACE_HOME === 'doordash' && id === 'section-doordash'
+        ? (<div id="ddFaceFrame">{framed}<HeroFace /></div>)
+        : framed;
+      // Title + copy built once and re-seated by the layout branch below:
+      // the fact-grid variant (intro.meta) moves them into its cells; the
+      // plain intro stacks them directly — identical classes/animation
+      // wiring either way (the grid re-keys the copy fade in global.css,
+      // since title and copy stop being adjacent siblings there).
+      const titleEl = (
+          <h2 class="cs-intro-title" data-animate-title>
+            {titleLines.map((ws, li) => (
+              <>
+              {li > 0 && ' '}
+              <span class="line">
+                {ws.map((w, wi) => (
+                  <span class="word" style={`--index:${lineOffsets[li] + wi}`}>{wi < ws.length - 1 ? w + ' ' : w}</span>
+                ))}
+                {intro.titleLogo && li === titleLines.length - 1 && (
+                  <span class="word cs-title-logo" style={`--index:${lineOffsets[li] + ws.length}`}>
+                    {intro.titleLogo.video ? (
+                      /* An animated logo as a transparent video pair (the Trump lion): Clawd's source order
+                         (HEVC-alpha .mov first for Safari, VP9-alpha .webm for the rest), held in the
+                         template and released by the data-lazy-play observer like the heavy loops; src =
+                         its poster, the still that shows until then. */
+                      <video data-lazy-play muted loop playsinline preload="none" aria-hidden="true"
+                        poster={intro.titleLogo.src}
+                        data-held-src={`<source src='${intro.titleLogo.video.mov}' type='video/mp4; codecs="hvc1"'><source src='${intro.titleLogo.video.webm}' type='video/webm'>`}></video>
+                    ) : (
+                      <img src={intro.titleLogo.src} alt={intro.titleLogo.alt ?? ''} loading="lazy" decoding="async" />
+                    )}
+                  </span>
+                )}
+              </span>
+            </>
+            ))}
+          </h2>
+      );
+      // Copy fades up once the title cascade has finished: delay = the
+      // last word's start (0.15s stagger) + its 0.625s rise (copyDelay,
+      // computed in the frontmatter with the line-break support).
+      const copyEl = (
+          <p class="cs-intro-copy" style={`--copy-delay:${copyDelay}s`}>{renderCopy(intro.copy).map((p_) => p_.kind === 'hl' ? <mark class="copy-hl">{deskBreaks(p_.t).map((x, i) => <>{i > 0 && <>{' '}<br class="desk-br" /></>}{x}</>)}</mark> : p_.kind === 'b' ? <strong class="copy-b">{p_.t}</strong> : p_.kind === 'link' ? <a class="copy-link" href={p_.href} target="_blank" rel="noopener">{p_.t}</a> : p_.kind === 'icon' ? <img class="copy-icon" src={p_.href} alt={p_.t} loading="lazy" decoding="async" /> : p_.kind === 'br' ? <>{' '}<br class="phone-br" /></> : deskBreaks(p_.t).map((x, i) => <>{i > 0 && <>{' '}<br class="desk-br" /></>}{x}</>))}</p>
+      );
+      return (
+        <div class={`block cs-intro${intro.mediaBelow ? ' cs-intro--media-below' : ''}`}>
+          {intro.stars && <canvas class="cs-stars" data-stars aria-hidden="true"></canvas>}
+          {!intro.mediaBelow && !intro.stage && faced}
+          {intro.meta ? (
+            /* Fact grid: ruled case-study header —
+               PROJECT + title left, CLIENT/AGENCY right, then OVERVIEW +
+               copy across the full width (.cs-intro-grid in global.css). */
+            <div class="cs-intro-grid">
+              <div class="cs-ig-main">
+                <span class="cs-ig-label">Project</span>
+                {titleEl}
+              </div>
+              {(intro.meta.client || intro.meta.agency) && (
+                <div class="cs-ig-side">
+                  {intro.meta.client && (
+                    <div class="cs-ig-cell">
+                      <span class="cs-ig-label">Client</span>
+                      <p class="cs-ig-value">{intro.meta.client}</p>
+                    </div>
+                  )}
+                  {intro.meta.agency && (
+                    <div class="cs-ig-cell">
+                      <span class="cs-ig-label">Agency</span>
+                      <p class="cs-ig-value">{intro.meta.agency}</p>
+                    </div>
+                  )}
+                </div>
+              )}
+              <div class="cs-ig-overview">
+                <span class="cs-ig-label">Overview</span>
+                {copyEl}
+              </div>
+              {introFacts.length > 0 && (
+                <div class="cs-ig-facts">
+                  {introFacts.map((f) => (
+                    <div class="cs-ig-fact">
+                      <span class="cs-ig-label">{f.label}</span>
+                      <ul class={`cs-ig-facts-list${f.row ? ' is-row' : ''}`}>
+                        {f.entries.map((a) => (
+                          <li>
+                            <p class="cs-ig-value">{a.name}</p>
+                            {a.detail && <p class="cs-ig-fact-detail">{a.detail}</p>}
+                          </li>
+                        ))}
+                      </ul>
+                      {f.art && (
+                        <img class="cs-ig-fact-art" src={f.art.src} alt={f.art.alt ?? ''} loading="lazy" decoding="async" />
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : intro.sideFilm ? (
+            <>
+            <div class="cs-intro-split">
+              {titleEl}
+              {copyEl}
+              {intro.cta && (
+                <div class="cs-cta" style={`--copy-delay:${copyDelay}s`}>
+                  <a class="zoo-btn" href={intro.cta.href} target="_blank" rel="noopener"><span>{intro.cta.text}</span><i class="arr" aria-hidden="true">{intro.cta.arrow}</i></a>
+                </div>
+              )}
+              <div class="cs-split-film">
+                <div class="video-frame" style={`aspect-ratio:${intro.sideFilm.aspect}`}>
+                  <video
+                    class="case-video"
+                    data-src={intro.sideFilm.src} data-poster={intro.sideFilm.poster}
+                    muted loop playsinline data-hud preload="none"
+                    aria-label={intro.sideFilm.label}
+                  ></video>
+                  <button class="sound-toggle" type="button" data-sound-toggle aria-label="Unmute video" aria-pressed="false">
+                    <span class="label-off">Unmute</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+            {intro.loops && demoBox && (
+              <div class="cs-demos" data-demos style={`aspect-ratio:${demoBox.w} / ${demoBox.h};`}>
+                {intro.loops.map((l, i) => (
+                  <figure class={`cs-demo${i === 0 ? ' is-on' : ''}`}>
+                    <video muted playsinline preload="none" data-poster={l.poster} aria-label={l.label}
+                      style={`width:${pct(l.frame[0] / demoBox.w)}; left:${pct(-demoBox.x0 / demoBox.w)}; top:${pct(-demoBox.y0 / demoBox.h)}; aspect-ratio:${l.frame[0]} / ${l.frame[1]};`}
+                      data-held-src={`<source src='${l.hevc}' type='video/mp4; codecs="hvc1"'><source src='${l.webm}' type='video/webm'>`}></video>
+                    {l.cap && (
+                      <figcaption class={`cs-demo-cap${l.cap.phoneLeft != null ? ' cap-pl' : ''}`} style={`--cap-x:${pct((l.cap.at[0] - demoBox.x0) / demoBox.w)}; top:calc(${pct((l.cap.at[1] - demoBox.y0) / demoBox.h)} + 16px);${l.cap.phoneLeft != null ? ` --cap-pl:${pct((l.cap.phoneLeft - demoBox.x0) / demoBox.w)};` : ''}`}>{l.cap.text.split(' ').map((w, j) => <>{j > 0 && <>{' '}<br class="cap-br" /></>}{w}</>)}</figcaption>
+                    )}
+                  </figure>
+                ))}
+              </div>
+            )}
+            {intro.city && (
+              <div class="cs-city">
+                <iframe src={intro.city.src} title={intro.city.title} loading="lazy" tabindex="-1"></iframe>
+              </div>
+            )}
+            </>
+          ) : (
+            <>
+              {titleEl}
+              {copyEl}
+            </>
+          )}
+          {intro.mediaBelow && faced}
+          {intro.stage && (
+            <div class="cs-stage" style={`--stage-band:${intro.stage.band};`}>
+              <video class="cs-stage-desk" data-lazy-play muted loop playsinline preload="none" data-poster={intro.stage.desk.poster} aria-label={intro.stage.label}
+                data-held-src={`<source src='${intro.stage.desk.webm}' type='video/webm'><source src='${intro.stage.desk.mp4}' type='video/mp4'>`}></video>
+              {intro.stage.phone && (
+                <video class="cs-stage-phone" data-lazy-play muted loop playsinline preload="none" data-poster={intro.stage.phone.poster} aria-label={intro.stage.label}
+                  data-held-src={`<source src='${intro.stage.phone.webm}' type='video/webm'><source src='${intro.stage.phone.mp4}' type='video/mp4'>`}></video>
+              )}
+            </div>
+          )}
+          {intro.sticker && (
+            <img class="cs-intro-sticker" src={intro.sticker.src} alt="" aria-hidden="true" loading="lazy" decoding="async"
+              style={`--stk-right:${intro.sticker.right}; --stk-bottom:${intro.sticker.bottom}; --stk-w:${intro.sticker.width}; --stk-rot:${intro.sticker.rotate};`} />
+          )}
+        </div>
+      );
+    }
+    if (block === 'video') {
+      // Self-hosted case film. data-hud gives
+      // it the shared film HUD (main.js) — play/scrub/time/mute/fullscreen,
+      // identical in every engine; native `controls` are not used (their
+      // black scrim cannot be reached or restyled). On top we
+      // overlay our own dead-centre "Unmute" call-to-action; it hides
+      // itself once unmuted so it never blocks the bar. data-src (not src)
+      // so the shared .case-video lazy observer decides when the download
+      // starts.
+      return (
+        <div class="block block-video">
+          <div class="video-frame">
+            <video
+              class="case-video"
+              data-src={videoSrc} data-poster={videoPoster}
+              muted loop playsinline data-hud preload="none"
+              aria-label={videoLabel}
+            ></video>
+            <button class="sound-toggle" type="button" data-sound-toggle aria-label="Unmute video" aria-pressed="false">
+              <span class="label-off">Unmute</span>
+            </button>
+          </div>
+        </div>
+      );
+    }
+    if (block === 'posters' && postersLoop) {
+      // A silent looping clip (an animated GIF would be ~4MB). data-lazy-play: main.js
+      // starts/pauses it near the viewport.
+      return (
+        <div class="block block-posters">
+          <video class="posters-gif" data-lazy-play muted loop playsinline preload="none" data-poster={postersLoop.poster} aria-label={`${wordmark} posters`}>
+            <source src={postersLoop.webm} type="video/webm" />
+            <source src={postersLoop.mp4} type="video/mp4" />
+          </video>
+        </div>
+      );
+    }
+    if (block === 'phones' && phonesImg) {
+      return (
+        <div class="block block-phones">
+          <img class="phones-img" src={phonesImg} alt={`${wordmark} phone screens`} loading="lazy" decoding="async" />
+        </div>
+      );
+    }
+    if (block === 'social' && socialVideos && socialVideos.length) {
+      return (
+        <div class="block block-social">
+          <div class="social-carousel" data-social-carousel data-interval={socialInterval}>
+            {/* Slides are silent looping clips (GIFs would be ~12MB). They
+                hold at preload="metadata"; the carousel logic in main.js
+                warms them as it nears the viewport and restarts the incoming
+                clip (currentTime=0 + play) as it slides in. The last slide
+                is a clone of slide 0 so the wrap can slide forward too. */}
+            <div class="social-track">
+              {[...socialVideos, socialVideos[0]].map((v, i) => (
+                <video data-lazy-play muted loop playsinline preload="none" data-poster={v.poster}
+                  aria-label={i < socialVideos.length ? `${wordmark} social post` : undefined}
+                  aria-hidden={i === socialVideos.length ? 'true' : undefined}>
+                  <source src={v.webm} type="video/webm" />
+                  <source src={v.mp4} type="video/mp4" />
+                </video>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+    }
+    if (block === 'beach' && beachImg) {
+      // Same centered 80vw geometry as the 'posters' (OOH) block.
+      return (
+        <div class="block block-posters">
+          <img class="posters-gif" src={beachImg} alt={`${wordmark} campaign still`} loading="lazy" decoding="async" />
+        </div>
+      );
+    }
+    if (block === 'radar' && radarImg) {
+      // Full-bleed, edge-to-edge image (spans the full viewport width).
+      return (
+        <div class="block block-radar">
+          <img class="radar-img" src={radarImg} alt={`${wordmark} radar`} loading="lazy" decoding="async" />
+        </div>
+      );
+    }
+    if (block === 'videopair' && videoPair && videoPair.length) {
+      // Two gif-style loops side by side — photo-row geometry, but the
+      // cells keep the clips' native 4:3 (both encodes are cropped to
+      // exactly 4:3, so the row aligns without forcing a crop here).
+      // data-lazy-play: main.js starts/pauses them near the viewport.
+      return (
+        <div class="block block-photos">
+          <div class="video-pair">
+            {videoPair.map((v) => (
+              <video data-lazy-play muted loop playsinline preload="none" data-poster={v.poster} aria-label={v.alt}>
+                <source src={v.webm} type="video/webm" />
+                <source src={v.mp4} type="video/mp4" />
+              </video>
+            ))}
+          </div>
+        </div>
+      );
+    }
+    if (block === 'photos' && photoRow && photoRow.length) {
+      // A centered row of images whose COMBINED width equals the hero video
+      // stage width; a gap separates them (see .photo-row in global.css).
+      // Each cell is forced to 16:9 so the row aligns cleanly even if the
+      // source images differ slightly in aspect ratio.
+      return (
+        <div class="block block-photos">
+          <div class="photo-row">
+            {photoRow.map((p) => <img src={p.src} alt={p.alt ?? ''} loading="lazy" decoding="async" />)}
+          </div>
+        </div>
+      );
+    }
+    if (block === 'gifvideo' && gifVideo) {
+      // Self-hosted, silent, looping clip that behaves like a gif (no
+      // Vimeo). Rendered in the same 80vw centered 16:9 frame as the
+      // case-study 'video' block so it matches the film's width; the frame
+      // is already 16:9 so the video just fills it. data-lazy-play: main.js
+      // starts playback (and thus the download) only as it nears the
+      // viewport, instead of preloading the whole file up front.
+      return (
+        <div class="block block-video">
+          <div class="video-frame">
+            <video class="cs-gif-video" data-lazy-play muted loop playsinline preload="none" data-held-src={[(gifVideoAv1 ? `<source src='${gifVideoAv1}' type='video/mp4; codecs="av01.0.08M.08"'>` : ''), `<source src='${gifVideo}' type='video/mp4'>`].join('')}>
+              {/* AV1 first when provided (the Infiniti loop is 7.0MB as H.264 vs 2.0MB as AV1 CRF50; the
+                  film grain inflates H.264). Chrome/Firefox and AV1-capable Safari pick it; M1/M2 Safari
+                  falls through to the H.264 (re-encoded to 4.4MB). */}
+            </video>
+          </div>
+        </div>
+      );
+    }
+    if (block === 'feature' && feature && featureTitle) {
+      // Feature closer (first used by Infiniti's NCAA spot): the intro's
+      // title + copy treatment in black on the section's light background,
+      // aligned to the 80vw film frame below it. Same cascade/fade wiring
+      // as the intros ([data-animate-title] + --copy-delay).
+      return (
+        <div class="block cs-feature">
+          {/* THE SPOT LOCK: a runway the copy pins
+              inside while the highlighter sweeps the subline. Both
+              wrappers are display: contents until armed, so Infiniti's
+              feature — and every desktop — lays out as if they were not
+              here. */}
+          <div class="spot-lock">
+          <div class="spot-lock-stage">
+          <div class="cs-feature-copy">
+            <h2 class="cs-intro-title" data-animate-title>
+              {featureTitle.lines.map((ws, li) => (
+                <>
+                {li > 0 && ' '}
+                <span class="line">
+                  {ws.map((w, wi) => (
+                    <span class="word" style={`--index:${featureTitle.offsets[li] + wi}`}>{wi < ws.length - 1 ? w + ' ' : w}</span>
+                  ))}
+                </span>
+              </>
+              ))}
+            </h2>
+            <p class="cs-intro-copy" style={`--copy-delay:${featureTitle.delay}s`}>{renderCopy(feature.copy).map((p_) => p_.kind === 'hl' ? <mark class="copy-hl">{p_.t}</mark> : p_.kind === 'b' ? <strong class="copy-b">{p_.t}</strong> : p_.kind === 'link' ? <a class="copy-link" href={p_.href} target="_blank" rel="noopener">{p_.t}</a> : p_.kind === 'icon' ? <img class="copy-icon" src={p_.href} alt={p_.t} loading="lazy" decoding="async" /> : p_.kind === 'br' ? <>{' '}<br class="phone-br" /></> : p_.t)}{feature.spotPool?.[0]?.agency && (
+              <span class="spot-credits" data-spot-credits><span class="spot-credit-part">AGENCY: {feature.spotPool[0].agency}</span><span class="spot-credits-sep" aria-hidden="true">|</span><span class="spot-credit-part">CLIENT: {feature.spotPool[0].client}</span></span>
+            )}</p>
+          </div>
+          </div>
+          </div>
+          <div class="block-video">
+            <div class="video-frame">
+              <video
+                class="case-video"
+                data-src={feature.videoSrc} data-poster={feature.videoPoster}
+                data-spot-pool={feature.spotPool ? JSON.stringify(feature.spotPool) : undefined}
+                muted loop playsinline data-hud preload="none"
+                aria-label={feature.videoLabel ?? `${wordmark} film`}
+              ></video>
+              <button class="sound-toggle" type="button" data-sound-toggle aria-label="Unmute video" aria-pressed="false">
+                <span class="label-off">Unmute</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    if (block === 'loop' && loop) {
+      return (
+        <div class={`block cs-loop-video${perchImg ? ' has-perch' : ''}`}>
+          <video class="bg" data-lazy-play muted loop playsinline preload="none" data-poster={loop.poster}>
+            <source src={loop.webm} type="video/webm" />
+            <source src={loop.mp4} type="video/mp4" />
+          </video>
+          {perchImg && <img class="cs-perch" src={perchImg} alt="" aria-hidden="true" loading="lazy" decoding="async" />}
+        </div>
+      );
+    }
+    return null;
+  })}
+</section>
+
+<script>
+  // [EMBED FIT] (Mr. Zoo): a live page in an intro frame lays out on
+  // its own fixed stage (data-ew x data-eh) and is scaled here to cover the
+  // frame's box, centred — the frame is 16:7 like every intro, so at most a
+  // sliver crops when 92vh caps its height. Shown once fitted (no unscaled flash).
+  document.querySelectorAll<HTMLElement>('[data-embed-fit]').forEach((box) => {
+    const f = box.querySelector('iframe');
+    if (!f) return;
+    const ew = Number(box.dataset.ew), eh = Number(box.dataset.eh);
+    const fit = () => {
+      const w = box.clientWidth, h = box.clientHeight;
+      if (!w || !h) return;
+      const k = Math.max(w / ew, h / eh);
+      f.style.transform = `translate(${(w - ew * k) / 2}px, ${(h - eh * k) / 2}px) scale(${k})`;
+      f.classList.add('is-fit');
+    };
+    new ResizeObserver(fit).observe(box);
+    fit();
+    // On a touch screen the frame takes no touches (global.css: a thumb dragging across it lets iOS Safari
+    // rubber-band the frame's own page, as the city's does), so the page scrolls straight through; a touch is
+    // handed in at its place on the stage: on the lion + fish it's their magic touch (fish.js listens for
+    // pointerdown), a tap on the header's Mr. Zoo opens the page
+    if (matchMedia('(hover: none)').matches) {
+      const at = (e: MouseEvent) => { const r = f.getBoundingClientRect(), k = r.width / ew || 1; return [(e.clientX - r.left) / k, (e.clientY - r.top) / k]; };
+      box.addEventListener('pointerdown', (e) => {
+        const w = f.contentWindow as (Window & typeof globalThis) | null;
+        if (!w?.PointerEvent) return;
+        const [x, y] = at(e);
+        w.dispatchEvent(new w.PointerEvent('pointerdown', { clientX: x, clientY: y, pointerType: e.pointerType, isPrimary: true }));
+      }, { passive: true });
+      box.addEventListener('click', (e) => {
+        const [x, y] = at(e);
+        const a = f.contentDocument?.elementFromPoint(x, y)?.closest('a');
+        if (a) location.href = a.href;
+      });
+    }
+  });
+
+  // [DEMO ROTATION] (Mr. Zoo): the demos take turns in one frame.
+  // Each plays through once; on its end it slides out left as the next slides
+  // in from the right and starts from its top. Sources load when the frame
+  // nears the screen (held in the template); it all pauses off screen. Reduce
+  // Motion: the first one, still.
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll<HTMLElement>('[data-demos]').forEach((box) => {
+    const figs = [...box.querySelectorAll<HTMLElement>('.cs-demo')];
+    const vids = figs.map((f) => f.querySelector('video')!);
+    let cur = 0, near = false;
+    const release = (v: HTMLVideoElement) => {
+      if (!v.dataset.heldSrc) return;
+      v.insertAdjacentHTML('afterbegin', v.dataset.heldSrc);
+      delete v.dataset.heldSrc;
+      v.load();
+    };
+    const play = (v: HTMLVideoElement) => {
+      v.play().catch(() => {});
+      if (v.readyState < 2) v.addEventListener('loadeddata', () => { if (near && vids[cur] === v) v.play().catch(() => {}); }, { once: true });
+    };
+    vids.forEach((v, i) => v.addEventListener('ended', () => {
+      if (i !== cur || vids.length < 2) { v.currentTime = 0; if (near) play(v); return; }
+      const out = figs[cur];
+      cur = (cur + 1) % vids.length;
+      const next = vids[cur];
+      out.classList.add('is-out'); out.classList.remove('is-on');
+      figs[cur].classList.add('is-on');
+      next.currentTime = 0; if (near) play(next);
+      // once it's off, it waits on the right for its next turn (no slide back across)
+      setTimeout(() => {
+        out.classList.add('no-tr'); out.classList.remove('is-out');
+        void out.offsetWidth; out.classList.remove('no-tr');
+      }, 1000);
+    }));
+    if (still) return;
+    new IntersectionObserver(([e]) => {
+      near = e.isIntersecting;
+      if (near) { vids.forEach(release); play(vids[cur]); } else vids.forEach((v) => v.pause());
+    }, { rootMargin: '50% 0px' }).observe(box);
+  });
+
+  // [ZOO STARS] (Mr. Zoo): the /mrzoo page's pixel night
+  // behind a whole intro: single-pixel stars in
+  // the world's palette on its art grid (1 art px = 1/384 of the box, 2 px at
+  // least), a fixed scatter, about two in five twinkling, the odd plus-shaped
+  // one flaring; ~12 frames a second while it's on screen, still with Reduce Motion.
+  document.querySelectorAll<HTMLCanvasElement>('canvas[data-stars]').forEach((cv) => {
+    const host = cv.parentElement!, cx = cv.getContext('2d')!;
+    const KINDS: Array<[string, number]> = [['#B6AFB8', 40], ['#E9E4EC', 25], ['#746C74', 15], ['#FDD864', 10], ['#9DF6FF', 10]];
+    const pick = (r: number) => { let t = r * 100; for (const [c, w] of KINDS) { if ((t -= w) < 0) return c; } return KINDS[0][0]; };
+    const rngOf = (a: number) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    type Star = { x: number; y: number; c: string; plus: boolean; tw: boolean; ph: number; sp: number };
+    let stars: Star[] = [], cols = 0, rows = 0, last = 0, on = false, raf = 0;
+    const draw = (now: number) => {
+      const t = now / 1000;
+      cx.clearRect(0, 0, cols, rows);
+      for (const st of stars) {
+        cx.globalAlpha = st.tw && !still ? (st.plus ? 0.35 + 0.65 * Math.max(0, Math.sin(t * st.sp * 0.6 + st.ph)) ** 3 : 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * st.sp + st.ph))) : 1;
+        cx.fillStyle = st.c;
+        cx.fillRect(st.x, st.y, 1, 1);
+        if (st.plus) { cx.fillRect(st.x - 2, st.y, 2, 1); cx.fillRect(st.x + 1, st.y, 2, 1); cx.fillRect(st.x, st.y - 2, 1, 2); cx.fillRect(st.x, st.y + 1, 1, 2); }
+      }
+      cx.globalAlpha = 1;
+    };
+    const build = () => {
+      const W = host.clientWidth, H = host.clientHeight, s = Math.max(2, W / 384);
+      const c = Math.ceil(W / s), r = Math.ceil(H / s);
+      if (c === cols && r === rows) return;
+      cols = c; rows = r; cv.width = cols; cv.height = rows;
+      cv.style.width = `${cols * s}px`; cv.style.height = `${rows * s}px`;
+      const rnd = rngOf(1984), n = Math.round((cols * rows) / 3500);
+      stars = [];
+      for (let i = 0; i < n; i++) {
+        const plus = rnd() < 0.06;
+        stars.push({ x: Math.floor(rnd() * cols), y: Math.floor(rnd() * rows), c: plus ? '#E9E4EC' : pick(rnd()), plus,
+          tw: plus || rnd() < 0.4, ph: rnd() * Math.PI * 2, sp: 0.6 + rnd() * 1.6 });
+      }
+      draw(performance.now());
+    };
+    const tick = (now: number) => { if (!on) { raf = 0; return; } if (now - last > 80) { last = now; draw(now); } raf = requestAnimationFrame(tick); };
+    new ResizeObserver(build).observe(host);
+    build();
+    if (!still) new IntersectionObserver(([e]) => { on = e.isIntersecting; if (on && !raf) raf = requestAnimationFrame(tick); }).observe(host);
+  });
+</script>

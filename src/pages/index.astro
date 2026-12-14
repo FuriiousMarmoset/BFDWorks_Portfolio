@@ -1,0 +1,34 @@
+---
+import Layout from '../layouts/Layout.astro';
+import MobileSplash from '../components/MobileSplash.astro';
+import Hero from '../components/Hero.astro';
+import CaseStudy from '../components/CaseStudy.astro';
+import Broadway from '../components/Broadway.astro';
+import Whale from '../components/Whale.astro';
+import SiteNav from '../components/SiteNav.astro';
+import InfoSection from '../components/InfoSection.astro';
+import { sections } from '../data/sections.js';
+
+// Kill switch for the top-left hamburger project menu: set to false and the
+// feature is gone (its JS in main.js self-disables without the markup, its
+// CSS block in global.css goes inert). See SiteNav.astro for full removal.
+const SHOW_SITE_NAV = true;
+
+const orderedSections = sections
+  .filter((s) => s.visible)
+  .sort((a, b) => a.order - b.order);
+---
+<Layout>
+  <MobileSplash />
+  <Hero />
+  {SHOW_SITE_NAV && <SiteNav />}
+  <main>
+  {orderedSections.map((section) => {
+    if (section.component === 'broadway') return <Broadway />;
+    if (section.component === 'whale') return <Whale />;
+    if (section.component === 'info') return <InfoSection />;
+    if (section.component === 'caseStudy') return <CaseStudy {...section.props} />;
+    return null;
+  })}
+  </main>
+</Layout>

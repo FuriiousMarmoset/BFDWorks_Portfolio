@@ -1,0 +1,265 @@
+---
+import '../styles/global.css';
+import '../styles/img-dims.css';
+import '../styles/mobile.css';
+import SpeedInsights from '@vercel/speed-insights/astro';
+import { sections, sectionName } from '../data/sections.js';
+import { HERO_FILM, FACE_HOME, FACE_SPOT } from '../data/hero.js';
+
+// SELECTED WORK, derived from the same registry the page renders from, in the same order, so adding or hiding
+// a section keeps the structured data in step. Names come from sectionName() in sections.js, shared with the
+// short links' preview titles ([SECTION LINKS]).
+const WORKS = sections
+  .filter((s) => s.visible && (s.component === 'caseStudy' || s.component === 'broadway'))
+  .map((s) => ({ id: `section-${s.id}`, name: sectionName(s) }));
+const ITEMS = WORKS.map((w, i) => `        { "@type": "ListItem", "position": ${i + 1}, "item": { "@type": "CreativeWork", "name": ${JSON.stringify(w.name)}, "url": "https://bfdworks.com/#${w.id}", "creator": { "@id": "https://bfdworks.com/#bryan" } } }`)
+  .join(',\n');
+// Assembled here and injected with set:html: Astro does not evaluate
+// expressions inside a raw <script>, so the list is spliced in before it
+// ever reaches the template.
+const JSON_LD = `
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Person",
+      "@id": "https://bfdworks.com/#bryan",
+      "name": "Bryan Denman",
+      "jobTitle": "Art Director",
+      "description": "Award-winning art director and creative director in advertising, building brands through storytelling and visual design.",
+      "email": "mailto:bryan@bfdworks.com",
+      "url": "https://bfdworks.com/",
+      "image": "https://bfdworks.com/assets/og-image.jpg",
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "San Francisco",
+        "addressRegion": "CA",
+        "addressCountry": "US"
+      },
+      "sameAs": [
+        "https://www.linkedin.com/in/bryandenman/"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://bfdworks.com/#site",
+      "name": "The Creative Portfolio of Bryan Denman",
+      "alternateName": "DENMAN",
+      "url": "https://bfdworks.com/",
+      "author": { "@id": "https://bfdworks.com/#bryan" }
+    },
+    {
+      "@type": "ItemList",
+      "@id": "https://bfdworks.com/#works",
+      "name": "Selected Work",
+      "itemListElement": [
+${ITEMS}
+      ]
+    }
+  ]
+}
+`;
+
+---
+<!DOCTYPE html>
+{/* hero-locked is a phase flag: it does not lock scrolling, it only hides the nav/counter chrome while the
+     hero reveal is short of its final beat (rules in global.css). Applied server-side so that chrome is
+     hidden from the first paint; the scroll driver in main.js drops it once the reveal completes. */}
+<html lang="en" class="hero-locked">
+<head>
+<meta charset="UTF-8">
+{/* ── BROWSER SNIFFER / COMPAT LAYER ──────────────────────────────────
+     Stamps classes on <html> BEFORE first paint so browser-specific
+     band-aids can be applied declaratively as the site grows:
+       ua-safari / ua-firefox / ua-chromium  which browser
+       ua-webkit                             any WebKit (Safari, iOS)
+       ua-ios                                iPhone/iPad (incl. iPadOS
+                                             pretending to be a Mac; NOT
+                                             Chrome/Firefox on a Mac with
+                                             a touch screen: see below)
+       ua-touch                              touch-capable device
+       no-overflow-clip / no-aspect-ratio    feature-probe fallbacks
+     HOW TO USE:
+       CSS  — prefer a plain fallback first (e.g. declare `overflow-x:
+              hidden` then `overflow-x: clip` and let the cascade pick);
+              reach for `html.ua-safari .thing { ... }` only when
+              engines genuinely disagree. Keep such rules in the
+              "CROSS-BROWSER BAND-AIDS" section at the end of global.css.
+       JS   — window.__browser = { safari, firefox, chromium, ios,
+              touch } for behavioral forks in scripts.
+     Prefer feature detection (CSS.supports / 'x' in window) over the
+     ua-* classes whenever possible — UA strings lie; features don't.
+     IPAD OR TOUCH-SCREEN MAC (this note is not sent to the browser, the
+     comments inside the script are, so keep those short):
+       iPadOS says it is a Mac, so an iPad cannot be told from one by
+       touch alone: a real Mac can have a touch screen, and touch alone
+       would give it ua-ios and ua-webkit, wrong for Chrome or Firefox on
+       a Mac (mp4/mov ahead of webm, WebKit CSS).
+       Two signs mark an iPad: its main pointer is a finger,
+       (pointer: coarse) — WebKit keeps an iPad coarse even with a
+       trackpad attached — and navigator.standalone, which Chrome and
+       Firefox on a Mac do not have. EITHER sign keeps it an iPad, so
+       no iPad is taken for a Mac by this.
+       LIMIT: Safari on a Mac has had navigator.standalone too since
+       Safari 17 (WebKit bug 257776), so SAFARI on a touch Mac is still
+       read as an iPad. Harmless: ua-safari and ua-webkit are right for
+       it anyway, and ua-ios only hands it the mp4/mov sources an iPad
+       gets, which Safari plays.
+       The guard is for Chrome and Firefox on a touch Mac, and works
+       for them only if they report a fine main pointer there. Not
+       tested on a real touch Mac. */}
+<script is:inline>
+(function () {
+  var ua = navigator.userAgent, cl = [];
+  // An iPad says it is a Mac. Touch alone no longer tells the two apart (a Mac can have a touch screen), so an
+  // iPad also needs a finger as its main pointer, or navigator.standalone. See the note above this script.
+  var coarse = false;
+  try { coarse = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); } catch (e) {}
+  var ios = /iP(hone|ad|od)/.test(ua) ||
+    (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1 && (coarse || 'standalone' in navigator));
+  var firefox = /(Firefox|FxiOS)\//.test(ua);
+  var chromium = /Chrom(e|ium)/.test(ua) && !/Edg|OPR/.test(ua);
+  var safari = (/Safari\//.test(ua) || ios) &&
+    !/(Chrom|CriOS|Edg|OPR|FxiOS|Android)/.test(ua);
+  if (safari) cl.push('ua-safari');
+  if (firefox) cl.push('ua-firefox');
+  if (chromium) cl.push('ua-chromium');
+  if (safari || ios) cl.push('ua-webkit');
+  if (ios) cl.push('ua-ios');
+  var touch = navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
+  if (touch) cl.push('ua-touch');
+  if (!(window.CSS && CSS.supports('overflow-x', 'clip'))) cl.push('no-overflow-clip');
+  if (!(window.CSS && CSS.supports('aspect-ratio', '1'))) cl.push('no-aspect-ratio');
+  document.documentElement.className += ' ' + cl.join(' ');
+  window.__browser = { safari: safari, firefox: firefox, chromium: chromium, ios: ios, touch: touch };
+})();
+</script>
+{/* Own the scroll position: stop the browser from restoring a previous
+     scroll offset on reload (which fought the hero lock and caused a jump). */}
+<script is:inline>history.scrollRestoration = 'manual';</script>
+{/* viewport-fit=cover: iOS 26's floating Liquid-Glass tab bar overlays content without it, and
+    safe-area env() insets only report real values under cover mode. */}
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="Bryan Denman is an award-winning creative director in advertising. Building brands through superior storytelling and visual design. Designer. Art Director. Art Direction. He is based in San Francisco.">
+{/* Link-preview (Open Graph) tags: og:title is the headline iMessage/Slack/LinkedIn/etc. show when the URL
+     is shared; without these, scrapers fall back to the bare <title>. og:image is the hero lion poster
+     recut to the 1200x630 card ratio. */}
+<meta property="og:title" content="The Creative Portfolio of Bryan Denman.">
+<meta property="og:description" content="Bryan Denman is an award-winning creative director in advertising. Building brands through superior storytelling and visual design. He is based in San Francisco.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://bfdworks.com/">
+<meta property="og:site_name" content="DENMAN">
+<meta property="og:image" content="https://bfdworks.com/assets/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Red ink sketch of a walking lion with arrows in its back — the DENMAN portfolio hero">
+<meta name="twitter:card" content="summary_large_image">
+{/* Canonical: bfdworks.com is the one true URL — the *.vercel.app deployment serves identical bytes, and
+     this tag keeps it from competing with the real domain in search. */}
+<link rel="canonical" href="https://bfdworks.com/">
+<link rel="icon" type="image/png" href="/assets/favicon.png">
+{/* Emoji tab icon: the bolt shows from first paint; main.js [TAB EMOJI FAVICON] then alternates it with
+     the fire on a 1.2s clock. Chrome/Edge/Firefox honor SVG favicons + runtime swaps; Safari ignores both
+     and keeps the PNG above. */}
+<link id="emojiIcon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%A1%3C/text%3E%3C/svg%3E">
+<title>DENMAN — The Creative Portfolio of Bryan Denman</title>
+{/* JSON-LD: Person + WebSite + the work list. sameAs is LinkedIn only. Work URLs are the section
+     anchors; keep ids in sync with index.astro if sections are renamed. */}
+<script type="application/ld+json" is:inline set:html={JSON_LD}></script>
+{/* Fonts are self-hosted (latin woff2 subsets in /assets/fonts, @font-face at the top of global.css):
+     Google Fonts stylesheets were the page's biggest render-blocking cost (~1s mobile FCP). */}
+<link rel="preconnect" href="https://use.typekit.net" crossorigin>
+{/* Kit mnk4smn = ELLERY (Richard Lipton, Adobe Fonts), the case-study title face. Loaded async so it
+     never render-blocks; .cs-intro-title only switches once the face is really loaded ([ELLERY TITLE
+     GATE] in main.js flips .ellery-up on <html>), so titles paint in the self-hosted Playfair instantly
+     and swap, with no FOIT window from the kit's font-display:auto. Remove this link + the gate + the
+     .ellery-up rule in global.css to revert titles to Playfair. */}
+<link rel="stylesheet" href="https://use.typekit.net/mnk4smn.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://use.typekit.net/mnk4smn.css"></noscript>
+{/* Case films are self-hosted, served from the Bunny pull zone (MEDIA_BASE in src/data/media.js) — warm
+     that origin so the first lazy-loaded film skips the DNS/TLS handshake. Keep in sync with MEDIA_BASE. */}
+<link rel="preconnect" href="https://bfdworks-media.b-cdn.net" crossorigin>
+{/* LCP anchor: the lion poster is the first thing every visitor sees (hero + mobile splash share the
+     video), but its fetch gets starved by the webm download on slow connections (lab LCP hit 14s).
+     A high-priority preload of the 68 KB poster pins the paint to ~FCP time. */}
+<link rel="preload" as="image" href="/assets/LION_poster.webp" fetchpriority="high">
+{/* LION LOOP: no `as="video"` preload hints. `video` is not a preload destination any engine accepts, so
+     they are ignored and log a console warning; cold-load measurements showed no benefit either way
+     (Chromium 31ms vs 32ms, WebKit 142ms vs 159ms). What pulls the lion's request forward is holding the
+     ~35 below-fold posters back ([CRITICAL PATH] in main.js). There is no working substitute:
+     `as="fetch"` loads, but the media stack uses its own range-request path and will not reuse the
+     entry, so the file would download twice. */}
+{/* The hero reveal's black-screen guard opens the box on THIS file when video frames aren't decoded yet
+     (SCROLL DRIVER, main.js). Un-preloaded it only starts downloading once the scripts run, so a hard load
+     plus instant scroll shows the guard visibly holding the curtains. In the first request wave (16 KB)
+     the guard window collapses to ~one RTT. */}
+{/* HERO SWITCH (src/data/hero.js): in 'denman-hype' the classic poster's preload goes away and the style
+     block below is the film's whole CSS footprint; neither exists in a 'classic' build. The film's poster
+     is NOT preloaded: in the first wave its 62KB cost the lion ~90ms of LCP (10Mbps/40ms, ten cold runs
+     each: 600ms vs classic's 512ms), so it waits for the lion like every other poster (Hero.astro's inline
+     script; the window is shut until the visitor scrolls anyway). Film-mode LCP measures 494ms against
+     classic's 512ms.
+     THE WHOLE 16:9 FRAME, ALWAYS: the reveal's last beat snaps the window to the viewport's full width on
+     any window shorter than 16:9, and the classic loop COVERs that box, cropping top and bottom (on a
+     1920x1080 monitor ~13% of the frame's height, where the film's typed call dialogue and corner labels
+     sit). So the window stops at the stage's own width (init()'s own min(width, max(160, height - 8) x
+     16/9)) and the film fills it by object-fit rather than the JS cover maths, which sizes the element to
+     the snapped box. Every earlier beat paints the same pixels either way; the frame is never squashed.
+     Then: the HUD's fullscreen shows the whole frame on any screen shape; the Unmute pill sits low on the
+     centre line, clear of the HUD row (dead centre belongs to the hero face, and the film's opening types
+     its lines there); the HUD wakes on hover like every case film's. */}
+{HERO_FILM === 'classic' ? (<link rel="preload" as="image" href="/assets/HERO_poster.webp" media="(hover: hover)">) : (
+<style is:inline>
+#clipBox { max-width: min(100%, max(160px, 100vh - 8px) * 16 / 9); }
+#heroVideo { width: 100% !important; height: 100% !important; }
+#clipBoxInner:fullscreen #heroVideo { object-fit: contain; }
+#clipBoxInner:-webkit-full-screen #heroVideo { object-fit: contain; }
+#clipBoxInner > .sound-toggle { top: auto; bottom: 64px; transform: translateX(-50%); font-size: 40.8px; }
+#clipBoxInner:hover .film-hud { opacity: 1; }
+</style>
+)}
+{/* UNMUTE PILL: in film mode the pill is 2x (40.8px, padding scales in em). With FACE_HOME='doordash' dead centre is free, so it sits dead centre of the film; with FACE_HOME='hero' it keeps the low spot above so the face keeps the centre. */}
+{HERO_FILM !== 'classic' && FACE_HOME === 'doordash' && (<style is:inline set:html={`#clipBoxInner > .sound-toggle { top: 50%; bottom: auto; transform: translate(-50%, -50%); }`} />)}
+{/* FACE SWITCH (src/data/hero.js): in 'doordash' the hero's emoji face
+     lives in the DoorDash hero photo, and this block is its whole CSS
+     footprint (the face's own #heroFace rules in global.css still apply;
+     these override where and how big). Nothing here exists in a 'hero'
+     build. #ddFaceFrame wraps the photo (CaseStudy.astro): the box the face
+     lives, chases and dies in, clipping the heart at the photo's top and
+     the buried 20% of the corpse at its floor, like #clipBoxInner did.
+     SIZE RULE: the face takes the same share of its frame's height as it
+     did of the hero window, 4.95% (4.95vh in a window that opens to the
+     full screen). The photo is always its 16:7 crop, so the frame's height
+     is 43.75% of its width (cqw = 1% of #ddFaceFrame's width); floored at
+     20px (smaller, the death egg treats the face as hidden and a second
+     click would not kill), capped at the hero's own 51.3px. The heart
+     keeps its hero ratio to the face (45px on a 51.3px face).
+     PHONES: the face is display:none under the phone sheet's own two-arm
+     query (= splashMode), exactly as the hero face was (the desktop hero
+     is display:none there), so phones see the plain photo as before. */}
+{FACE_HOME === 'doordash' && (
+<style is:inline set:html={`
+#ddFaceFrame { position: relative; overflow: hidden; container-type: inline-size; --face: clamp(20px, calc(43.75cqw * 0.0495), 51.3px); }
+#ddFaceFrame > #heroFace { left: ${FACE_SPOT.left}; top: ${FACE_SPOT.top}; width: var(--face); height: var(--face); }
+#ddFaceFrame > .hero-heart { width: calc(var(--face) * 45 / 51.3); height: calc(var(--face) * 45 / 51.3); }
+@media ((hover: none) and (pointer: coarse) and (max-width: 768px)), ((hover: none) and (pointer: coarse) and (max-height: 500px)) { #ddFaceFrame > #heroFace { display: none; } }
+`} />
+)}
+{/* async: deferred scripts run in document order, so a deferred analytics tag ahead of main.js would hold
+     main.js's phone jobs behind its own fetch; main.js queues events until it lands anyway. */}
+<script async src="/_vercel/insights/script.js"></script>
+{/* main.js is declared here rather than at the foot of index.astro: a module script is deferred whatever
+     its position, so execution order is unchanged, but from the head it is fetched in the first request
+     wave instead of after the last byte of the document. */}
+<script src="../scripts/main.js"></script>
+{/* [DIALS]: DialKit's tuning panel, dev only — the file is dead code in a build */}
+<script src="../scripts/dials.js"></script>
+{/* Vercel Speed Insights via the official package: the older zero-dependency script tag serves an
+     outdated collector that Vercel no longer ingests. The component bundles the current collector and
+     beacons to the same /_vercel/speed-insights/vitals endpoint. */}
+<SpeedInsights />
+</head>
+<body class="hero-locked">
+<slot />
+</body>
+</html>

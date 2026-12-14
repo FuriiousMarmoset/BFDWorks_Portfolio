@@ -1,0 +1,161 @@
+---
+// bfdworks.com/embed/mrzoo-hero — the portfolio's Mr. Zoo section's hero: the Mr. Zoo page's own top, live, composed
+// to a 16:7 crop: the header, the turning BFD sign (bfd-icon.js), "Pull ref. / Sling GIFs. / Farm Aura." writing
+// itself on (decode.js), the deep space and the ASCII planet (world.js, its other layers left out), and the lion +
+// fish swimming by with their magic touch (fish.js).
+// The stage is a fixed 1680 x 735; CaseStudy.astro's [EMBED FIT] scales the frame to the section's 16:7 box, so the
+// composition holds at every width and the pointer still lands on the lion + fish.
+// It runs only while the frame is on screen: animation frames are held off screen (the shim below) and the fish's next
+// pass waits. noindex, no sitemap entry.
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Mr. Zoo</title>
+<script is:inline>
+  // (before any module) animation frames are held while the frame is off screen and handed back when it returns; every
+  // Mr. Zoo script draws through requestAnimationFrame, so this one switch rests the planet, the sign and the fish
+  (() => {
+    // In a frame, Chrome stamps these callbacks with a clock ~3 s behind the frame's own performance.now(), which every
+    // Mr. Zoo animation measures from (t0 = performance.now()): each box of the city's build waited out the gap, ~4 s
+    // became ~11. So every callback gets performance.now(), one clock for all
+    const raf = requestAnimationFrame.bind(window), caf = cancelAnimationFrame.bind(window), held = new Map();
+    const now = (cb) => () => cb(performance.now());
+    let live = false, n = 0;
+    window.requestAnimationFrame = (cb) => { if (live) return raf(now(cb)); const id = -(++n); held.set(id, cb); return id; };
+    window.cancelAnimationFrame = (id) => (id < 0 ? held.delete(id) : caf(id));
+    window.zooLive = (on) => {
+      live = on;
+      if (on) { const cbs = [...held.values()]; held.clear(); cbs.forEach((cb) => raf(now(cb))); }
+    };
+    // Two things a frame never learns on its own.
+    // The scroll: the BFD sign and the planet hold still while the page scrolls (bfd-icon.js, world.js: drawing them
+    // hitches a scroll), but it's the portfolio that scrolls, never this frame, so they drew straight through every
+    // scroll (a throttled phone run: 177 of 408 frames over 50 ms; with this frame blank, 1). The page's scrolls are
+    // handed in as this frame's own.
+    // The density: every canvas here is sized for the 1680 px stage at the screen's density, but the stage is shown
+    // scaled to the frame's box (on a phone, ~0.23), so a phone held ~52 MB of canvas at 8x the pixels it shows, which
+    // can make Safari drop the tab and reload it at the top. The scripts here read the density the stage is shown at
+    // instead, never more than before (they cap it at 2)
+    const fe = window.frameElement;
+    if (fe) {
+      try { parent.addEventListener('scroll', () => dispatchEvent(new Event('scroll')), { passive: true }); } catch (e) { /* (same origin: never) */ }
+      const real = window.devicePixelRatio || 1;
+      const shown = () => {
+        const b = fe.parentElement, k = b && b.clientWidth ? Math.max(b.clientWidth / 1680, b.clientHeight / 735) : 1;
+        return Math.min(2, real, Math.max(0.5, real * k));
+      };
+      try { Object.defineProperty(window, 'devicePixelRatio', { get: shown, configurable: true }); } catch (e) { /* (as before) */ }
+    }
+    // The world's layers hold the offsets they have at the top of the page. Its scroll-driven animations run on this
+    // frame's own scroll, and a frame with nothing past its edge has none: the nebula sat ~220 px low whenever the fish
+    // swam clear of the bottom. world.js's other path places them from scrollY 0, every time
+    try {
+      const sup = CSS.supports.bind(CSS);
+      CSS.supports = (...a) => (/animation-timeline/.test(String(a[0])) ? false : sup(...a));
+    } catch (e) { /* (as before) */ }
+  })();
+</script>
+<style is:global>
+  :root {
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+    --magenta: #ff00ff; --magenta: color(display-p3 1 0 1);
+    color-scheme: dark;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }   /* (NOT overscroll-behavior: none: it also stops a wheel over the frame from scrolling the page) */
+  body { background: #07061A; color: #fff; font: 400 16px/1.55 var(--mono); -webkit-font-smoothing: antialiased; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* the world: fades up once it's built */
+  #world { position: absolute; left: 0; top: 0; width: 100%; overflow: hidden; pointer-events: none; z-index: 0;
+    opacity: 0; transition: opacity 0.8s; }
+  #world.on { opacity: 1; }
+  .w-layer { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
+  .w-img { background-repeat: repeat-x; image-rendering: pixelated; }
+  .z-stage { position: absolute; inset: 0; z-index: 1; }
+  /* the header, as on the Mr. Zoo page at this width (brand 39 px, 80 px to the tag line), where the crop has it */
+  .z-top { position: absolute; left: 338px; top: 59px; transform: translateY(-50%); display: flex; align-items: center; gap: 80px; }
+  .z-brand { display: inline-flex; align-items: center; gap: 23px; text-decoration: none; color: #fff;
+    font: 700 39px/1 var(--mono); letter-spacing: 0.01em; }
+  .xx { display: inline-flex; align-items: center; gap: calc(var(--cell) * 2); --cell: 5.2px; }
+  .xx svg { display: block; width: calc(var(--cell) * var(--n)); height: calc(var(--cell) * var(--n));
+    transition: transform 0.28s cubic-bezier(.3, 1.4, .5, 1); }
+  .z-tag { white-space: nowrap; font-size: 20.2px; color: #f2f5f9; color: color(display-p3 0.949 0.9608 0.9765); }
+  /* the BFD sign, turning (40 s a turn, 14 degrees of tilt) */
+  .z-bfd { position: absolute; left: 61px; top: 113px; width: 690px; aspect-ratio: 2.3 / 1; }
+  /* the headline: the page's at its full size (86 px), its glow and its shimmer */
+  .z-head { position: absolute; left: 86px; top: 432px; margin: 0; font: 300 86px/1.04 var(--mono); color: rgb(0 214 236);
+    text-shadow: 0 0 6px rgb(0 232 255 / 0.55), 0 0 18px rgb(0 232 255 / 0.32), 0 0 44px rgb(0 232 255 / 0.18); visibility: hidden; }
+  html.go .z-head { visibility: visible; }
+  .dc-w { white-space: nowrap; }
+  .dc-c { display: inline-block; width: 1ch; text-align: center; }
+  .dc-n { opacity: 0.72; }
+  .dc-k { color: rgb(157 246 255); }
+  .dc-blink { animation: dcBlink 0.9s steps(1) infinite; }
+  @keyframes dcBlink { 50% { opacity: 0; } }
+  .z-head .dc-c { animation: hlShimmer 5.5s ease-in-out infinite; animation-delay: calc(1.6s + (var(--c, 0) + var(--r, 0) * 3) * 55ms); }
+  @keyframes hlShimmer {
+    0%, 62%, 100% { color: rgb(0 214 236); }
+    70% { color: rgb(220 252 255); text-shadow: 0 0 6px rgb(157 246 255 / 0.9), 0 0 20px rgb(0 232 255 / 0.6), 0 0 50px rgb(0 232 255 / 0.35); }
+    78% { color: rgb(0 214 236); }
+  }
+  @media (prefers-reduced-motion: reduce) { .z-head .dc-c { animation: none; } .xx svg { transition: none; } html .z-head { visibility: visible; } }
+</style>
+</head>
+<body>
+  <div id="world" aria-hidden="true"></div>
+  <div class="z-stage">
+    <header class="z-top">
+      <a class="z-brand" href="/mrzoo" target="_top" aria-label="Mr. Zoo">
+        <span class="xx" aria-hidden="true">
+          <svg style="--n:7" viewBox="0 0 7 7" shape-rendering="crispEdges"><path fill="#fff" d="M0 0h1v1H0zM6 0h1v1H6zM1 1h1v1H1zM5 1h1v1H5zM2 2h1v1H2zM4 2h1v1H4zM3 3h1v1H3zM2 4h1v1H2zM4 4h1v1H4zM1 5h1v1H1zM5 5h1v1H5zM0 6h1v1H0zM6 6h1v1H6z"/></svg>
+          <svg style="--n:5" viewBox="0 0 5 5" shape-rendering="crispEdges"><path fill="#fff" d="M0 0h1v1H0zM4 0h1v1H4zM1 1h1v1H1zM3 1h1v1H3zM2 2h1v1H2zM1 3h1v1H1zM3 3h1v1H3zM0 4h1v1H0zM4 4h1v1H4z"/></svg>
+        </span>
+        <span>Mr. Zoo</span>
+      </a>
+      <span class="z-tag">Pull Videos -&gt; / Sling GIFs</span>
+    </header>
+    <bfd-icon class="z-bfd" turn="40" tilt="14" aria-label="BFD"></bfd-icon>
+    <h1 class="z-head">Pull ref.<br />Sling GIFs.<br />Farm Aura.</h1>
+  </div>
+  <script type="module" is:inline>
+    import CONFIG from '/mrzoo/world/config.js';
+    import { startWorld } from '/mrzoo/world/world.js';
+    import { startFish } from '/mrzoo/fish.js';
+    import { prepWrite, writeOn } from '/mrzoo/decode.js';
+    import '/mrzoo/bfd-icon.js';
+    // the world: its deep space only (the stars, the nebula, the planet; the city and its sky stops need the page below
+    // the hero), the planet sized and placed where the crop has it (art px, 384 across)
+    const PLACE = { stars: {}, nebula: {}, planet: { x: 340, y: 81, r: 80 } };
+    CONFIG.layers = CONFIG.layers.filter((l) => l.id in PLACE).map((l) => Object.assign(l, PLACE[l.id]));
+    CONFIG.sky = [['top', '#07061A'], ['bottom', '#07061A']];   // (the sky painter wants two stops)
+    startWorld(document.getElementById('world'));
+    // the mark: each X gives a quarter turn on its own, at random
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.querySelectorAll('.xx svg').forEach((x) => {
+        let turn = 0;
+        const next = () => setTimeout(() => { turn += 90; x.style.transform = `rotate(${turn}deg)`; next(); }, 4000 + Math.random() * 26000);
+        next();
+      });
+    }
+    // the first time the frame comes on screen: the headline writes itself on and the lion + fish swim in soon after,
+    // then again every few seconds (the page's own gaps run to minutes; a portfolio visit is shorter), never while the
+    // frame is off screen
+    const head = document.querySelector('.z-head');
+    prepWrite(head);
+    let inView = false, started = false;
+    new IntersectionObserver(([e]) => {
+      inView = e.isIntersecting;
+      window.zooLive(inView);
+      if (!inView || started) return;
+      started = true;
+      document.documentElement.classList.add('go');
+      writeOn(head, { delay: 350 });
+      startFish({ first: 1.2, gaps: [2, 7], idle: () => !inView });
+    }).observe(document.querySelector('.z-stage'));
+  </script>
+</body>
+</html>

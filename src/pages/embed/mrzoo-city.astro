@@ -1,0 +1,115 @@
+---
+// bfdworks.com/embed/mrzoo-city — the city at the foot of the portfolio's Mr. Zoo section: the Mr. Zoo page's own
+// city, live: its world (world.js) with only the city's layers (the three skylines, haze, smoke, craft, both trains,
+// the Be Brave sign with the lion on it, the street and its reflection), and the page's city build (build.js city(),
+// alone: html.bz-city-only): the blue boxes dragged out with their nodes and size tags, the guidelines swinging in,
+// each shape's colours sweeping in, then the lights coming on.
+// It lays out at the frame's own width (the world's art grid, 384 across; 200 on a phone): the city's 300 rows (the
+// footer's top, `.foot`, is the city's anchor) from row 40, where the towers start, down to 4 rows under the
+// street's pink rail, 234 rows in all. global.css gives the frame that shape (.cs-city); the bridge under the street
+// and its reflection are below the frame. The build waits for the bottom of the B in Be Brave to be on screen (here:
+// on the portfolio's screen, through the frame). Off screen, its frames are held (the shim below). noindex, no
+// sitemap entry.
+---
+<!doctype html>
+<html lang="en" class="build-on bz-city-wait bz-city-only">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Mr. Zoo — the city</title>
+<script is:inline>
+  // (before any module) animation frames held while the frame is off screen, handed back when it returns
+  (() => {
+    // In a frame, Chrome stamps these callbacks with a clock ~3 s behind the frame's own performance.now(), which every
+    // Mr. Zoo animation measures from (t0 = performance.now()): each box of the city's build waited out the gap, ~4 s
+    // became ~11. So every callback gets performance.now(), one clock for all
+    const raf = requestAnimationFrame.bind(window), caf = cancelAnimationFrame.bind(window), held = new Map();
+    const now = (cb) => () => cb(performance.now());
+    let live = false, n = 0;
+    window.requestAnimationFrame = (cb) => { if (live) return raf(now(cb)); const id = -(++n); held.set(id, cb); return id; };
+    window.cancelAnimationFrame = (id) => (id < 0 ? held.delete(id) : caf(id));
+    window.zooLive = (on) => {
+      live = on;
+      if (on) { const cbs = [...held.values()]; held.clear(); cbs.forEach((cb) => raf(now(cb))); }
+    };
+  })();
+</script>
+<style is:global>
+  :root { --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace; color-scheme: dark; }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }   /* (NOT overscroll-behavior: none: it also stops a wheel over the frame from scrolling the page) */
+  body { background: #07061A; }
+  /* the world */
+  #world { position: absolute; left: 0; top: 0; width: 100%; overflow: hidden; pointer-events: none; z-index: 0;
+    opacity: 0; transition: opacity 0.8s; }
+  #world.on { opacity: 1; }
+  .w-layer { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
+  .w-img { background-repeat: repeat-x; image-rendering: pixelated; }
+  /* the city's anchor (the footer), 40 art px above the frame (the empty sky over the towers' tops); under the
+     street, the footer's ground and the reflection */
+  .foot { position: absolute; left: 0; right: 0; top: calc(100vw * -40 / 384); bottom: 0; z-index: 1; pointer-events: none; }
+  @media (max-width: 699px) { .foot { top: calc(100vw * -40 / 200); } }
+  .foot::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: var(--world-road, 0px); bottom: 0;
+    background: var(--foot-bg, #07062F); }
+  .foot .w-reflect { position: absolute; z-index: -1; left: 50%; top: var(--world-road, 0px); transform: translateX(-50%);
+    image-rendering: pixelated; pointer-events: none; }
+  /* the build's marks: the layer, the blue boxes with their nodes and tags, the guides */
+  .bz-layer { position: absolute; left: 0; top: 0; width: 100%; height: 0; z-index: 60; pointer-events: none; overflow-x: clip; }
+  .bz-box { position: absolute; box-sizing: border-box; border: 1px solid rgb(0 214 236); }
+  .bz-h { position: absolute; width: 7px; height: 7px; box-sizing: border-box; border: 1px solid rgb(0 214 236); background: #0c0a14; }
+  .bz-tag { position: absolute; right: -4px; bottom: -24px; padding: 2px 6px; background: rgb(0 214 236); color: #000;
+    font: 600 11px/1.25 var(--mono); white-space: nowrap; }
+  .bz-box.cb { border: 2px solid rgb(40 168 255); box-shadow: 0 0 8px rgb(13 153 255 / 0.65), inset 0 0 6px rgb(13 153 255 / 0.3); }
+  .bz-box.cb .bz-h { width: 9px; height: 9px; border: 2px solid rgb(40 168 255); background: #050414; }
+  .bz-box.cb .bz-h.tl { left: -6px; top: -6px; } .bz-box.cb .bz-h.tr { right: -6px; top: -6px; }
+  .bz-box.cb .bz-h.bl { left: -6px; bottom: -6px; } .bz-box.cb .bz-h.br { right: -6px; bottom: -6px; }
+  .bz-box.cb .bz-tag { background: rgb(13 153 255); color: #fff; }
+  .bz-cguide { position: absolute; background: rgb(40 168 255); box-shadow: 0 0 6px rgb(13 153 255 / 0.8); pointer-events: none; }
+  .bz-cguide.h { height: 1px; } .bz-cguide.v { width: 1px; }
+  .bz-cflash { position: absolute; background: rgb(160 220 255 / 0.55); pointer-events: none; }
+  .bz-box.cb.mini { border-width: 1px; box-shadow: 0 0 4px rgb(13 153 255 / 0.7); }
+  /* until it's built: the structures clipped away, the atmosphere see-through */
+  html.bz-city-wait #world :is([data-layer^="sky-l"], [data-layer^="train"], [data-layer="sign"], [data-layer="lionsit"], [data-layer="street"]) { clip-path: inset(100% 0 0 0); }
+  html.bz-city-wait #world :is([data-layer^="haze"], [data-layer="smoke"], [data-layer^="craft"]), html.bz-city-wait .w-reflect { opacity: 0 !important; }
+  #world :is([data-layer^="haze"], [data-layer="smoke"], [data-layer^="craft"]), .w-reflect { transition: opacity 0.9s; }
+  @media (prefers-reduced-motion: reduce) { html.bz-city-wait #world [data-layer] { clip-path: none !important; opacity: 1 !important; } }
+</style>
+</head>
+<body>
+  <div id="world" aria-hidden="true"></div>
+  <div class="foot" aria-hidden="true"></div>
+  <script type="module" is:inline>
+    import CONFIG from '/mrzoo/world/config.js';
+    import { startWorld } from '/mrzoo/world/world.js';
+    // the world: the stars and the city's layers only (the hero's planet and nebula, the clouds, the traffic lane and the
+    // switched-off layers stay out)
+    const CITY = new Set(['stars', 'nebula-city', 'sky-l1', 'haze-1', 'smoke', 'craft-far', 'sky-l2', 'haze-2', 'craft-mid',
+      'sky-l3', 'train', 'train-high', 'haze-3', 'sign', 'lionsit', 'street', 'craft-near']);
+    CONFIG.layers = CONFIG.layers.filter((l) => CITY.has(l.id));
+    startWorld(document.getElementById('world'));
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) document.documentElement.classList.remove('bz-city-wait');
+    // on screen = frames run; the build starts once the bottom of the B in Be Brave is on the portfolio's screen (the B's
+    // bowl ends at row 136 of the sign's 208, as build.js has it), or the frame's foot is
+    const fe = window.frameElement, host = fe ? window.parent : window;
+    const bOnScreen = () => {
+      if (!fe) return true;
+      const r = fe.getBoundingClientRect(), k = r.height / (innerHeight || 1);
+      const sign = document.querySelector('#world [data-layer="sign"]'), sr = sign?.getBoundingClientRect();
+      const bY = sr && sr.height ? sr.top + sr.height * (136 / 208) : innerHeight * 0.7;
+      return r.top + bY * k <= host.innerHeight - 4 || r.bottom <= host.innerHeight;
+    };
+    let started = reduce;
+    const go = () => {
+      if (started || !bOnScreen()) return;
+      started = true;
+      host.removeEventListener('scroll', go); host.removeEventListener('resize', go);
+      window.mrzooBuild = window.mrzooBuild || {};
+      import('/mrzoo/build.js');
+    };
+    new IntersectionObserver(([e]) => { window.zooLive(e.isIntersecting); if (e.isIntersecting) go(); }).observe(document.body);
+    if (!reduce) { host.addEventListener('scroll', go, { passive: true }); host.addEventListener('resize', go); }
+  </script>
+</body>
+</html>

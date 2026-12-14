@@ -1,0 +1,252 @@
+---
+// THE PHONE SWITCH (src/data/hero.js): PHONE_HERO_FILM decides what THE CARD's film box plays. 'classic'
+// renders the silent hero loop; 'denman-hype' puts a music video there, and everything that needs is in the
+// second branch of the film box below.
+import { PHONE_HERO_FILM, DENMAN_HYPE } from '../data/hero.js';
+import { filmSrc, filmPoster } from '../data/media.js';
+// THE CARD: the fourteen lines that ride up under the lion. Each line's ink sits in a span so it can
+// REVERSE OUT (cream bar, black type) as the plunger coils — [MOBILE CARD] in main.js; THE CARD block in
+// global.css.
+const CARD_TOP = [
+  'Art Director.',
+  'Brand Designer.',
+  'Hustler.',
+  'Noise Maker.',
+  'Storyteller.',
+  'LLM Enthusiast.',
+  'Cucumber Hater.',
+];
+const CARD_BOTTOM = [
+  'Plays Nice.',
+  'Stays on Brief.',
+  'Talks to Strategy.',
+  'Grenade Jumper.',
+  'Collab Hero.',
+  'Award Winner.',
+  'San Francisco.',
+];
+---
+{/*
+  MOBILE HERO. On phone-width touch viewports the site opens on this
+  full-viewport lion composite (walk loop + DENMAN script lettering in
+  multiply, same recipe as the hero curtains) rotated 90° so the 16:9
+  loop fills the portrait viewport as large as possible. It is IN FLOW:
+  a 100svh cover you scroll away like a page (the lion follows the
+  thumb and comes back the same way).
+
+  The lion pane ships with the poster still; Hero.astro's PHONE FAST
+  PATH (an inline script) moves the hero's one lion <video> in here
+  the moment it is parsed (one media element, one fetch — media
+  fetches don't dedupe like <img>); main.js only falls back to that
+  move if the inline script did not run. CSS shows the splash from
+  first paint via the max-width media query; main.js then pins
+  html.splash-mode so a mid-session rotation to landscape doesn't
+  strand a half-hidden page. Desktop never sees it. To retire the
+  mobile hero: delete this component, its render in index.astro, the
+  fast path in Hero.astro, the MOBILE HERO / THE CARD blocks in
+  global.css and main.js.
+*/}
+<div id="mobileSplash" class="mobile-splash" aria-label="DENMAN">
+  {/* STAGGERED EXIT: three rotor layers over
+      the paper ground, moved by [STAGGERED EXIT] in main.js as the
+      cover scrolls away — the corner labels first (3.6x the scroll),
+      then the DENMAN lettering (1.9x); the lion stays BACK at 0.4x, a
+      parallax backdrop the rising card slides over; the paper goes
+      with the cover at 1x. All rotors share --splash-rot (set on the
+      cover, inherited). The lettering layer multiplies into the lion
+      beneath it, the same composite as before. */}
+  <div class="splash-layer splash-layer-lion">
+    <div class="splash-rotor">
+      <div class="splash-pane" id="splashPane">
+        {/* first paint: the lion still (68 KB, preloaded high) — the
+            video, appended after it by Hero.astro's PHONE FAST PATH,
+            covers it the moment its first frame lands (same cover-fit) */}
+        <img class="splash-poster" src="/assets/LION_poster.webp" alt="" aria-hidden="true" />
+      </div>
+    </div>
+  </div>
+  <div class="splash-layer splash-layer-denman" aria-hidden="true">
+    <div class="splash-rotor">
+      <div class="splash-pane">
+        <img class="splash-lettering" src="/assets/DENMAN_FULL_.webp" alt="DENMAN — Portfolio of Bryan Denman" />
+      </div>
+    </div>
+  </div>
+  <div class="splash-layer splash-layer-info" aria-hidden="true">
+    <div class="splash-rotor">
+      <div class="splash-pane">
+        {/* Corner info labels (San Francisco, phone, etc.) — same 2074×1123
+            canvas as the lettering, so contain-fit keeps them in register. */}
+        <img class="splash-info" src="/assets/INFO_.webp" alt="Art Director. Brand Designer. Storyteller. San Francisco. 1.720.839.0983" />
+      </div>
+    </div>
+  </div>
+</div>
+{/* THE CARD. The lion scrolls off under
+    the thumb and the card — lines, film, arrow, all there — rides up
+    underneath in flow. Then it PINS (sticky inside this runway): the
+    scroll lock drives the plunger from full length to its coil, and
+    as it coils the lines REVERSE OUT one by one, top to bottom; on the
+    last line the page is sprung into the next section. Infiniti's
+    black + cream, the site mono, the film a bare background loop in a
+    padded box. The film's src is armed by [MOBILE CARD] in main.js
+    (fetch after load, play only while on screen) — data-mcard-src
+    keeps it out of the shared .case-video[data-src] lazy observer on
+    purpose. */}
+<div id="mobileCardScroller" class="mcard-scroller">
+  <section id="mobileCard" class="mcard" aria-label="Bryan Denman — Art Director, San Francisco">
+   <div class="mcard-body">
+    <ul class="mcard-lines mcard-top">
+      {CARD_TOP.map((line) => <li class="mcard-line"><span class="mcard-ink">{line}</span></li>)}
+    </ul>
+    {PHONE_HERO_FILM === 'classic' ? (
+    /* a BACKGROUND hero loop: no HUD, no sound pill, no taps — muted, looping, inert. Phone-only
+        classes on purpose: with the desktop .video-frame/.case-video classes the FAR MUTE observer
+        would drive its play/pause too. */
+    <div class="mcard-frame">
+      <video
+        class="mcard-film"
+        data-mcard-src="/assets/HERO_.mp4" poster="/assets/HERO_poster.webp"
+        muted loop playsinline preload="none" tabindex="-1"
+        aria-label="Bryan Denman — hero film"
+      ></video>
+    </div>
+    ) : (
+    <Fragment>
+      {/* DENMAN HYPE ON PHONES (PHONE_HERO_FILM = 'denman-hype'). The same 78.7vw 16:9 box as the classic loop, so
+          the card, its lines and the plunger sit in the same place;
+          the film is 16:9 too, shown whole (contain, never cropped or
+          squashed; the box is ~310pt wide, under the copy's 1280x720).
+          It is a FILM, not a background loop: `case-video` +
+          data-hud + the pill enlist it in the films' sound system — one
+          tap on Unmute = sound, audio exclusive with the other films,
+          [FAR MUTE], and [FILM HUD]'s phone bar (play / mute /
+          fullscreen; the scrubber is hidden HERE because it takes the
+          touch — touch-action: none — and a thumb pushing the pinned
+          card through its scroll lock must never land on it). No
+          data-mcard-src, so [MOBILE CARD]'s 1.8s early fetch (fine for
+          a 3.7MB loop, not for a 30MB film) leaves it alone; the inline
+          script below drives it instead.
+          BYTES: no src in the markup (WebKit ignores preload="none";
+          only a missing source holds it) — the first play() hands it the
+          720p copy, and that happens when the card starts to rise. The
+          poster rides data-poster, so [CRITICAL PATH] paints it once the
+          lion is moving (first wave untouched), well before the card
+          arrives. */}
+      <style is:inline>
+.mcard-hype { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; background: #000 center / contain no-repeat; pointer-events: none; }
+.mcard-frame > .sound-toggle { text-transform: none; }
+.mcard-frame .hud-scrub { display: none; }
+      </style>
+      <div class="mcard-frame">
+        <video class="mcard-hype case-video" data-hud muted loop playsinline preload="none" aria-label={DENMAN_HYPE.label} data-poster={filmPoster(DENMAN_HYPE.name)} data-film-src={filmSrc(DENMAN_HYPE.phone)}></video>
+        <button class="sound-toggle" type="button" data-sound-toggle aria-label="Unmute video" aria-pressed="false">
+          <span class="label-off">Unmute</span>
+        </button>
+      </div>
+      {/* Runs as the parser emits it, before main.js. DESKTOP / TABLET
+          (not the splashMode gate): THE CARD is display:none there, so
+          the film steps out of main.js's film systems entirely (no HUD,
+          no pill, no poster) and nothing is ever fetched. PHONES:
+          SOURCE HOLD — the first play(), whoever calls it, hands the
+          element its src (and the poster, if [CRITICAL PATH] has not
+          yet). The same frame goes on as the element's own background
+          (contain, like the film): WebKit stops painting the poster the
+          moment a src starts loading and shows the element's background
+          until the first frame decodes (a black box
+          in WebKit, the poster in Chromium), so without it iPhone
+          Safari shows black between the poster and the film. ON SCREEN = the card has begun to rise (3% of a screen)
+          and the next section has not covered the film box: it plays
+          (muted until the pill). OFF SCREEN (back on the lion, or the
+          cover risen over it, or the card scrolled past): paused, and
+          sound back off — coming back plays muted, sound stays a
+          deliberate tap (FAR MUTE's rule; covered counts as gone). Every
+          touch lift re-kicks a paused film while it is on screen (Low
+          Power Mode refuses muted autoplay outside a gesture), unless
+          the visitor paused it with the bar's own button. */}
+      <script is:inline>
+(function () {
+  try {
+    var frame = document.currentScript.previousElementSibling;
+    var v = frame && frame.querySelector('video');
+    var card = document.getElementById('mobileCard');
+    if (!v || !card) return;
+    var pill = frame.querySelector('[data-sound-toggle]');
+    var touch = matchMedia('(hover: none) and (pointer: coarse)').matches;
+    var phone = touch && (matchMedia('(max-width: 768px)').matches || matchMedia('(max-height: 500px)').matches);
+    if (!phone) {
+      v.classList.remove('case-video');
+      v.removeAttribute('data-hud');
+      v.removeAttribute('data-poster');
+      if (pill) pill.parentNode.removeChild(pill);
+      return;
+    }
+    var src = v.getAttribute('data-film-src');
+    var play = v.play;
+    v.play = function () {
+      if (!v.getAttribute('src')) {
+        var p = v.getAttribute('data-poster');
+        if (p) {
+          if (!v.getAttribute('poster')) v.poster = p;
+          v.style.backgroundImage = 'url("' + p + '")';
+          // ...but only until the film is showing: the poster is the film's
+          // white first frame, and once WebKit draws the playing video on its own layer, a scroll's
+          // sub-pixel drift between that layer and this background lets a white sliver of it flicker
+          // along the box's right and bottom edges. Playing = the film's frames cover the box: back to black.
+          v.addEventListener('playing', function () { v.style.backgroundImage = ''; }, { once: true });
+        }
+        v.preload = 'auto';
+        v.src = src;
+      }
+      return play.apply(v, arguments);
+    };
+    var seen = false, held = false, raf = 0, nx = null;
+    frame.addEventListener('click', function (e) {
+      var t = e.target;
+      if (t && t.closest && t.closest('.hud-play')) held = v.paused;
+    });
+    var check = function (kick) {
+      raf = 0;
+      if (document.hidden || document.fullscreenElement || document.webkitFullscreenElement || v.webkitDisplayingFullscreen) return;
+      var H = window.innerHeight;
+      var c = card.getBoundingClientRect();
+      var f = frame.getBoundingClientRect();
+      if (!nx) nx = document.querySelector('.mcard-next');   // stamped by [MOBILE CARD]
+      var cover = nx ? nx.getBoundingClientRect().top : Infinity;
+      var on = c.top < H * 0.97 && c.bottom > H * 0.03 && cover > Math.max(f.top, 0) + 8;
+      if (on) {
+        if ((kick || !seen) && v.paused && !held) v.play().catch(function () {});
+        seen = true;
+      } else if (seen) {
+        seen = false;
+        held = false;
+        if (!v.paused) v.pause();
+        if (!v.muted) v.muted = true;
+      }
+    };
+    var soon = function () { if (!raf) raf = requestAnimationFrame(function () { check(false); }); };
+    addEventListener('scroll', soon, { passive: true });
+    addEventListener('resize', soon);
+    addEventListener('touchend', function () { check(true); }, { passive: true });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) check(true); });
+    addEventListener('pageshow', function () { check(true); });
+  } catch (e) {}
+})();
+      </script>
+    </Fragment>
+    )}
+    <ul class="mcard-lines mcard-bot">
+      {CARD_BOTTOM.map((line) => <li class="mcard-line"><span class="mcard-ink">{line}</span></li>)}
+    </ul>
+    {/* the arrow: a PLUNGER down the right margin, tail from the FIRST
+        line to a head beside the last. Full length as the card rides
+        up; the pin compresses it toward the head, reversing the lines
+        out as it goes, and at the coil it releases — [MOBILE CARD]
+        launches the page into the next section. */}
+    <span class="mcard-arrow" aria-hidden="true">
+      <span class="mcard-arrow-tail"></span>
+      <span class="mcard-arrow-head"></span>
+    </span>
+   </div>
+  </section>
+</div>

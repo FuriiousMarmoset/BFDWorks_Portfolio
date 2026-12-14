@@ -1,0 +1,257 @@
+---
+// Broadway section — three side-by-side copies of the same crossfading
+// "movie" (a single encoded loop that slowly transitions through 8 full-page
+// screenshots of the This-is-Broadway site). All three <video>s share one
+// source file (one download, cached), and main.js staggers their start times
+// by a third of the loop each so the columns are always out of phase.
+const SRC_WEBM = `${LOOP_BASE}/BROADWAY.webm`;
+const SRC_MP4  = `${LOOP_BASE}/BROADWAY.mp4`;
+const POSTER   = '/assets/BROADWAY_poster.webp';
+const columns = [0, 1, 2];
+// Where each column starts. Exact thirds (8 s / 16 s) fall BETWEEN the files' keyframes, so the middle and right
+// columns would have to fetch and decode ~3-4 s of video they never show before their first frame. These are the
+// files' own keyframes nearest the thirds (ffprobe packet flags), so each column starts on a frame it can show at
+// once. RE-MEASURE if either loop is re-encoded:
+//   ffprobe -v error -select_streams v:0 -show_entries packet=pts_time,flags -of csv=p=0 FILE | grep K
+// main.js falls back to exact thirds for any format missing here.
+const STARTS = { webm: [0, 8.533, 17.067], mp4: [0, 8.334, 16.667] };
+
+// The "B" grid — a single 4×2 composite loop (eight animated "B" renders,
+// checkerboarded by type: ray/burst/ray/burst on top, burst/ray/burst/ray on
+// the bottom). One encoded file, autoplaying on loop, sized to span the same
+// width as the Broadway videos above it.
+const B_WEBM   = `${LOOP_BASE}/BROADWAY_B.webm`;
+const B_MP4    = `${LOOP_BASE}/BROADWAY_B.mp4`;
+const B_POSTER = '/assets/BROADWAY_B_poster.jpg';
+
+// Interstitial case films — a scroll-locked carousel between the crossfade
+// browser columns and the "B" grid. The film pins to the viewport (sticky,
+// same pattern as the crowd scrollytelling below) and continued scrolling
+// slides each film out to the left, revealing the next; after the last film
+// the page releases back to normal scrolling. Each film is the standard
+// self-hosted case film (shared .case-video lazy-load + centered "Unmute"
+// overlay, wired generically by main.js); the slide driver lives in main.js
+// ([data-film-scrolly]).
+// Each film carries a time-code overlay PNG (its spot length) that pops on
+// while that film is locked in its hold and pops off as it slides away.
+import { filmSrc, filmPoster, LOOP_BASE } from '../data/media.js';
+const FILMS = [
+  { src: filmSrc('broadway-30'),  poster: filmPoster('broadway-30'),  label: 'Broadway film',   tc: '/assets/B_30.png',   tcAlt: ':30' },
+  { src: filmSrc('broadway-15'),  poster: filmPoster('broadway-15'),  label: 'Broadway film 2', tc: '/assets/B_15.png',   tcAlt: ':15' },
+  { src: filmSrc('broadway-230'), poster: filmPoster('broadway-230'), label: 'Broadway film 3', tc: '/assets/b_2_30.png', tcAlt: '2:30' },
+];
+
+// Cover — the animated gold "B" burst, played gif-style (autoplay/muted/loop,
+// no controls). The source is a 1080×1080 square on a pure-black field; because
+// that black matches the cover's own background, the video is pinned flush to
+// the right (object-fit: contain, right-anchored) and blends seamlessly, with
+// the copy sitting on the black to its left — same layout as every other cover.
+const COVER_WEBM   = `${LOOP_BASE}/BROADWAY_BURST_.webm`;
+const COVER_MP4    = `${LOOP_BASE}/BROADWAY_BURST_.mp4`;
+const COVER_POSTER = '/assets/BROADWAY_BURST_poster.jpg';
+const COVER_LOGO   = '/assets/BROADWAY_LEAGUE_LOGO.png';
+
+// Crowd scrollytelling — a full-bleed crowd photo pinned (position: sticky)
+// inside a tall spacer; as the viewer scrolls through the spacer, the seven
+// words of "WAS THAT OPRAH ON THE VO YALL?" fade in one at a time and stay.
+// Each word is its own full-frame (1920×1080) transparent PNG pre-positioned
+// on the same canvas as the photo, so all layers stack dead-on and reassemble
+// pixel-perfect — no per-word cropping/clip math. Reveal order matches array
+// order (reading order).
+const CROWD_BG = '/assets/CROWD_BG.jpg';
+const crowdWords = [
+  '/assets/CROWD_1_WAS.png',
+  '/assets/CROWD_2_THAT.png',
+  '/assets/CROWD_3_OPRAH.png',
+  '/assets/CROWD_4_ON.png',
+  '/assets/CROWD_5_THE.png',
+  '/assets/CROWD_6_VO.png',
+  '/assets/CROWD_7_YALL.png',
+];
+// PHONE EDITION: the same seven words re-lettered on a 9:16 canvas (1242×2208) over a vertical crop of the
+// crowd photo (the full-height slice from 14.6% to 46.4% of the 16:9 frame). Same recipe as the desktop: every
+// layer shares the canvas, so they stack in register; the stage fits the phone by width and the photo covers
+// behind it (mobile.css). Served through <picture> on the phone media query (the same gate as mobile.css), so
+// desktop never fetches them and no JS is involved. WebP q85 with lossless alpha, ~0.6 MB for the seven (the PNG
+// sources were 1.2 MB); the photo q82, 245 KB. The <img> src stays the desktop asset, so img-dims.css's
+// selectors still apply (these layers are absolutely positioned anyway, so no CLS).
+const PHONE_MQ = '(hover: none) and (pointer: coarse) and (max-width: 768px)';
+const CROWD_M_BG = '/assets/CROWD_M_BG.webp';
+const crowdWordsM = [
+  '/assets/CROWD_M_1_WAS.webp',
+  '/assets/CROWD_M_2_THAT.webp',
+  '/assets/CROWD_M_3_OPRAH.webp',
+  '/assets/CROWD_M_4_ON.webp',
+  '/assets/CROWD_M_5_THE.webp',
+  '/assets/CROWD_M_6_VO.webp',
+  '/assets/CROWD_M_7_YALL.webp',
+];
+---
+<section id="section-broadway" data-project class="section">
+  {/* Section intro (goldfront pattern, media above title + copy): a
+      two-video composition recreating the "This is Broadway" title card —
+      the gold B burst left, the TIB text loop right, one seamless black
+      field (frame bg #000 to match the videos' black, not the #080808 the
+      photo intros use — a visible box seam would defeat the composite).
+      main.js ([data-broadway-pair]) rate-locks the TIB loop to exactly two
+      B cycles so the loops breathe together and wrap in sync every 16s. */}
+  <div class="block cs-intro bwi">
+    <div class="bwi-band" data-broadway-pair>
+    <div class="bwi-inner">
+      {/* The B alternates builds each cycle: "burst" on the first 8s
+          cycle, "rays" on the second — the TIB loop is exactly two B
+          cycles, so the alternation and the text wrap together every 16s
+          (the [data-broadway-pair] controller drives both). */}
+      <div class="bwi-b-wrap">
+        <video class="bwi-b bwi-b-burst" data-lazy-play muted loop playsinline preload="none" data-held-src={`<source src='${COVER_WEBM}' type='video/webm'><source src='${COVER_MP4}' type='video/mp4'>`} data-poster={COVER_POSTER} aria-label="Broadway League gold B burst loop">
+        </video>
+        <video class="bwi-b-rays" data-lazy-play muted loop playsinline preload="none" data-held-src={`<source src='${LOOP_BASE}/BROADWAY_RAYS_.webm' type='video/webm'><source src='${LOOP_BASE}/BROADWAY_RAYS_.mp4' type='video/mp4'>`} aria-hidden="true">
+        </video>
+      </div>
+      <div class="bwi-tib-wrap">
+        <video class="bwi-tib" data-lazy-play muted loop playsinline preload="none" data-held-src={`<source src='${LOOP_BASE}/TIB_BB2_.webm' type='video/webm'><source src='${LOOP_BASE}/TIB_BB2_.mp4' type='video/mp4'>`} data-poster="/assets/TIB_BB2_poster.jpg" aria-label="This is Broadway title loop">
+        </video>
+        <img class="bwi-league" src={COVER_LOGO} alt="The Broadway League" loading="lazy" decoding="async" />
+      </div>
+    </div>
+    </div>
+    {/* Fact grid: the same ruled header the CaseStudy
+        intros use (.cs-intro-grid in global.css), hand-built here since
+        Broadway is bespoke. Hairlines/labels ride currentColor — the
+        intro's near-white on the #000 band. The rainbow ::after keeps
+        tracking the title (it overlays the h2 box wherever it sits). */}
+    <div class="cs-intro-grid">
+      <div class="cs-ig-main">
+        <span class="cs-ig-label">Project</span>
+        <h2 class="cs-intro-title" data-animate-title>
+      {'This is Broadway'.split(' ').map((w, i, arr) => (
+        <span class="word" style={`--index:${i}`}>{i < arr.length - 1 ? w + ' ' : w}</span>
+      ))}
+    </h2>
+      </div>
+      <div class="cs-ig-side">
+        <div class="cs-ig-cell">
+          <span class="cs-ig-label">Client</span>
+          <p class="cs-ig-value">The Broadway League</p>
+        </div>
+        <div class="cs-ig-cell">
+          <span class="cs-ig-label">Agency</span>
+          <p class="cs-ig-value">Lucky Generals</p>
+        </div>
+      </div>
+      <div class="cs-ig-overview">
+        <span class="cs-ig-label">Overview</span>
+        <p class="cs-intro-copy" style="--copy-delay:0.925s">Broadway, excited to get productions going again after Covid, wanted to create a campaign to remind people of anything and everything Broadway. The effort included a fully reimagined design system. A full social post press, and a series of kick off video mash-ups that hit over 1M+ views.</p>
+      </div>
+    </div>
+  </div>
+  {/* Chorus Line still — the opening photo of the
+      design-system sequence, sharing the crossfade grid's 87vw footprint
+      and #000 field (.block-chorus in global.css). */}
+  <div class="block block-chorus">
+    <img src="/assets/CHORUS_LINE_II_.webp" alt="A Chorus Line kickline in gold top hats" loading="lazy" decoding="async" />
+  </div>
+  <div class="block block-broadway" data-broadway-grid data-starts={JSON.stringify(STARTS)}>
+    {columns.map((i) => (
+      <div class="broadway-col">
+        <video
+          class="broadway-video"
+          
+          muted loop playsinline preload="none"
+          data-poster={POSTER}
+        >
+          <source src={SRC_WEBM} type="video/webm" />
+          <source src={SRC_MP4} type="video/mp4" />
+        </video>
+      </div>
+    ))}
+  </div>
+  {/* Digital-OOH poster wall: FOUR FIXED FRAMES (the framing and 1vw gutters never move) whose
+      CONTENT shifts — each frame is an overflow-hidden window onto its
+      own reel of all six cards (wrap clones B4 | B1 B2 B3 B4 | B1),
+      and the reels slide in sync one card at a time: right-to-left,
+      back, left-to-right, back ([data-bposters] driver in main.js).
+      Window j's reel rests on card j+1, so at home the wall reads
+      B1 B2 B3 B4 — identical to the static 4-up it replaced. */}
+  <div class="block block-bposters">
+    <div class="bposters-win" data-bposters>
+      {/* six frames: desktop shows 1-4; phones show all six as two
+          rows of three (mobile.css), the bottom row three steps out
+          of phase */}
+      {[1, 2, 3, 4, 5, 6].map((slot) => (
+        <div class="bp-frame">
+          <div class="bp-reel" data-bp-reel={slot}>
+            {/* Seven cards: home shows index slot-1, and the 3-step
+                one-direction run (s up to +3) needs three more beyond
+                the home row's far edge. */}
+            {[1, 2, 3, 4, 1, 2, 3].map((n, idx) => (
+              <img src={`/assets/BW_OOH_${n}_.webp`}
+                alt={idx === (slot - 1) % 4 ? `This is Broadway campaign poster ${n}` : ''}
+                aria-hidden={idx === (slot - 1) % 4 ? undefined : 'true'}
+                loading="lazy" decoding="async" />
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+  <div class="block film-scrolly" data-film-scrolly>
+    <div class="film-sticky">
+      <div class="film-track" data-film-track>
+        {FILMS.map((f) => (
+          <div class="film-slide">
+            {/* Time-code numeral straddling the frame's top-left edge; the
+                slide wrapper (not .video-frame, which is overflow:hidden)
+                hosts it so the overhang isn't clipped. */}
+            <img class="film-tc" src={f.tc} alt={`${f.tcAlt} spot`} loading="lazy" decoding="async" />
+            <div class="video-frame">
+              <video
+                class="case-video"
+                data-src={f.src} data-poster={f.poster}
+                muted loop playsinline data-hud preload="none"
+                aria-label={f.label}
+              ></video>
+              <button class="sound-toggle" type="button" data-sound-toggle aria-label="Unmute video" aria-pressed="false">
+                <span class="label-off">Unmute</span>
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+  <div class="block block-broadway-b">
+    <video
+      class="broadway-b-video"
+      data-broadway-b
+      muted loop playsinline preload="none"
+      data-poster={B_POSTER}
+    >
+      <source src={B_WEBM} type="video/webm" />
+      <source src={B_MP4} type="video/mp4" />
+    </video>
+  </div>
+  <div class="block crowd-scrolly" data-crowd-scrolly>
+    <div class="crowd-sticky">
+      <picture>
+        <source media={PHONE_MQ} srcset={CROWD_M_BG} />
+        <img class="crowd-photo" src={CROWD_BG} alt="Broadway opening-night crowd" loading="lazy" decoding="async" />
+      </picture>
+      <div class="crowd-stage">
+        <div class="crowd-words">
+          {crowdWords.map((src, i) => (
+            <picture>
+              <source media={PHONE_MQ} srcset={crowdWordsM[i]} />
+              {/* the sentence exists for assistive tech on the FIRST word only;
+                  the rest stay hidden so it is read once, not seven times */}
+              <img class="crowd-word" src={src}
+                   alt={i === 0 ? "Was that Oprah on the VO y'all?" : ''}
+                   aria-hidden={i === 0 ? undefined : 'true'}
+                   loading="lazy" decoding="async" />
+            </picture>
+          ))}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

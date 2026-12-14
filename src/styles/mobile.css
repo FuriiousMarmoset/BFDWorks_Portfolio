@@ -1,0 +1,542 @@
+/* ── MOBILE LAYER ──────────────────────────────────────────────────────
+   Every phone-width adaptation in one sheet, loaded after global.css.
+   The wrapper media query is the same device discriminator as the
+   mobile hero (`hover:none + pointer:coarse` = primary input is touch,
+   so narrow desktop windows never see any of this), plus the 768px
+   width arm. Desktop rendering is unchanged with this file loaded.
+   Conventions: no img width/height attrs (img-dims.css owns
+   reservation); >=44pt tap targets; type >= ~14px effective. */
+
+/* Two arms, matching splashMode in main.js and the .mobile-splash /
+   .mcard-scroller queries in global.css. A width-only query would drop this
+   whole sheet when a phone is turned sideways (844-956px wide) while every phone
+   behaviour in main.js kept running. Both arms still require hover:none +
+   pointer:coarse, so no desktop window can match. */
+@media ((hover: none) and (pointer: coarse) and (max-width: 768px)),
+       ((hover: none) and (pointer: coarse) and (max-height: 500px)) {
+
+  /* ── Type + rhythm ─────────────────────────────────────────────── */
+  /* Copy floors: the desktop clamps bottom out at 12px/10px, too
+     small for a 402pt glass. */
+  .cs-intro-copy { font-size: 15px; line-height: 1.55; }
+  /* section titles 20% bigger: the desktop clamp bottoms out at 41px on
+     every phone, 49.2px here (Doritos keeps its 0.93 ratio off the same variable) */
+  :root { --cs-intro-title-fs: 49.2px; }
+  .cs-ig-label { font-size: 11px; }
+  /* Intro frames: reclaim the 10vw desktop gutters. */
+  .cs-intro { padding: 8vw 6vw 5vh; }
+  .cs-feature-copy { padding: 0 6vw; }
+
+  /* ── Media blocks: wider on the small canvas ───────────────────── */
+  .video-frame,
+  .photo-row,
+  .posters-gif,
+  .block-chorus img,
+  .bwi-inner { width: 92vw; }
+
+  /* Photo rows stack 1-up: 157pt cells read as thumbnails; full-width
+     16:9 cells read as photography. (Cells keep their 16:9 crop, so
+     MetLife's pre-cropped stills need no re-exports.) */
+  .photo-row { flex-direction: column; gap: 3vw; }
+  .photo-row img { flex: none; width: 100%; }
+  /* Doritos + Trump Machine photo grids run as a slideshow: one 92vw frame
+     with the stills stacked in it, [PHOTO SLIDES] in main.js advancing every
+     second. The next still slides in from the left as the current one leaves
+     to the right. Waiting stills park off the left edge with no transition,
+     so the reset after an exit never shows. Without JS the first still stands. */
+  #section-doritos .photo-row,
+  #section-trump .photo-row { display: grid; width: 92vw; gap: 0; overflow: hidden; }
+  #section-doritos .photo-row img,
+  #section-trump .photo-row img {
+    grid-area: 1 / 1; width: 100%; flex: none;
+    /* The 16:9 crop global.css authors for every .photo-row cell, repeated
+       here: img-dims.css's generated per-file ratios load after global.css at
+       the same specificity and would otherwise win, giving each still its native
+       ratio. A flex line stretches its items to the tallest, but a grid item with
+       an intrinsic ratio does not, so on phones the short stills would sit
+       top-aligned in a frame sized by the tallest, leaving background showing
+       under them. The id outranks img-dims's attribute selector; object-fit:
+       cover still comes from global.css. Desktop is outside this sheet. */
+    aspect-ratio: 16 / 9;
+    transform: translateX(-100%); transition: none;
+  }
+  #section-doritos .photo-row:not(.is-live) img:first-child,
+  #section-trump .photo-row:not(.is-live) img:first-child { transform: none; }
+  /* slide duration 1.375s to match the slow cadence; the ease-out
+     front-loads the move, so it reads as an unhurried glide with a long settle */
+  #section-doritos .photo-row img.slide-cur,
+  #section-trump .photo-row img.slide-cur {
+    transform: translateX(0);
+    transition: transform var(--slides-slide, 1.375s) cubic-bezier(0.22, 1, 0.36, 1);   /* --slides-slide: a DialKit dial in dev */
+  }
+  #section-doritos .photo-row img.slide-out,
+  #section-trump .photo-row img.slide-out {
+    transform: translateX(100%);
+    transition: transform var(--slides-slide, 1.375s) cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .video-pair { flex-direction: column; gap: 3vw; width: 92vw; }
+  .video-pair video { width: 100%; }
+
+  /* ── Broadway, portrait edition ────────────────────────────────── */
+  /* the chorus-line photo closes up under the overview's bottom rule:
+     44px of intro padding + 52px of block padding would read as a hole
+     on the black, so 5vw of air in total */
+  #section-broadway .cs-intro.bwi { padding-bottom: 5vw; }
+  #section-broadway .block-chorus { padding-top: 0; }
+  /* One readable column instead of three 103pt slivers (the three
+     columns crossfade the same source at offsets — one carries the
+     idea alone). */
+  /* the website column is 20% narrower than the 92vw media width; it
+     already cycles through all eight page states, so one loop holds them
+     all (the desktop columns are the same loop offset by thirds) */
+  .block-broadway { grid-template-columns: minmax(0, 58.9vw); }   /* a further 20% smaller */
+  .broadway-col:nth-child(n + 2) { display: none; }
+  /* OOH wall, phone edition: two rows of three windows at 29.33vw (92vw
+     minus two 2vw gutters, over three), the desktop shuffle running on both.
+     The bottom row runs three steps out of phase with the top, so the rows
+     never move as one sheet (main.js takes the pitch and the row split from
+     here). Frames 5 and 6 exist for this and are hidden on desktop. Reel
+     cards are flush: the gap lives between the windows, so the pitch is
+     exactly one card. Rest positions (no JS): top row window k on card k,
+     bottom row three cards along. */
+  .bposters-win { width: 92vw; flex-wrap: wrap; gap: 2vw; }
+  .bp-frame { width: 29.33vw; }
+  .bp-frame:nth-child(n + 5) { display: block; }
+  .bp-reel img { width: 29.33vw; }
+  .bp-reel[data-bp-reel="1"] { transform: translateX(0); }
+  .bp-reel[data-bp-reel="2"] { transform: translateX(-29.33vw); }
+  .bp-reel[data-bp-reel="3"] { transform: translateX(-58.66vw); }
+  .bp-reel[data-bp-reel="4"] { transform: translateX(-87.99vw); }
+  .bp-reel[data-bp-reel="5"] { transform: translateX(-117.32vw); }
+  .bp-reel[data-bp-reel="6"] { transform: translateX(-146.65vw); }
+  /* the interstitial film carousel is a plain hero film on phones: no
+     pin, no track travel (the driver stands down), the :15 and 2:30 sit out */
+  .film-scrolly { height: auto; padding: 0; }
+  .film-sticky { position: static; top: auto; height: auto; overflow: visible; display: block; }
+  .film-track { padding-left: 0; gap: 0; justify-content: center; transform: none !important; }
+  .film-slide { width: 92vw; }
+  .film-slide:nth-child(n + 2) { display: none; }
+  /* the :30 numeral rides the film on phones too (the desktop driver
+     that pops it on during a hold stands down here) */
+  .film-slide .film-tc { opacity: 1; transform: translateY(-22%) scale(1); }
+  /* the glowing-B grid closes up under the film: two block gaps
+     (105pt) become 5vw */
+  #section-broadway .block-broadway-b { padding-top: 5vw; }
+  /* Crowd scrollytelling, phone edition (replaces the panned 170vw desktop
+     stage): the words are re-lettered on a 9:16 canvas over a vertical crop
+     of the photo (Broadway.astro serves both through <picture>). Same
+     relationship as the desktop: the stage fits the glass (by width here,
+     since modern phones are taller than 9:16, so the canvas sits centred with
+     the photo running on above and below it), the photo covers. Nothing
+     pans; the sentence fits whole. */
+  .crowd-stage { width: min(100%, 56.25dvh); aspect-ratio: 9 / 16; }
+
+  /* ── Fact-grid, phone edition (DoorDash as the reference, applied to every
+       grid section for consistency): CLIENT + AGENCY ride side-by-side as two
+       stat cells directly under the PROJECT cell, and OVERVIEW's copy runs full
+       width. ── */
+  .cs-ig-side {
+    flex-direction: row;
+    border-top: 1px solid;
+  }
+  .cs-ig-cell { padding: 5vw 3vw 5vw 0; }
+  .cs-ig-cell + .cs-ig-cell {
+    border-top: 0;
+    border-left: 1px solid;
+    padding-left: 5vw;
+  }
+  .cs-ig-overview { padding-right: 0; }
+  .cs-intro .cs-intro-grid .cs-intro-copy { max-width: 100%; }
+  /* id-strength: DoorDash carries its own desktop 72% copy cap */
+  #section-doordash .cs-intro-copy { max-width: 100%; }
+  /* [DD FAIRY] room under the overview's bottom rule for the fairy's message (fairy.js places it there on phones) */
+  #section-doordash .cs-intro { padding-bottom: calc(5vh + 12vw); }
+  /* [BRAND SITES] phones: the 4:5 cut under the grid (the 16:9 loop stays display: none, so it never fetches) */
+  #section-brandsites .cs-intro { padding: 3.5vh 6vw 0; }
+  #section-brandsites .cs-stage { margin: 6vw -6vw 0; aspect-ratio: 4 / 5; }
+  #section-brandsites .cs-stage .cs-stage-desk { display: none; }
+  #section-brandsites .cs-stage .cs-stage-phone { display: block; -webkit-mask-image: none; mask-image: none; }
+
+  /* DoorDash starts red on phones: the desktop cream-to-red fade
+     ([DOORDASH RED FADE], gated off on phones in main.js) would read as a
+     colour glitch while the section slides up over the card. Intro, film
+     and posters blocks ride the same red. */
+  #section-doordash .cs-intro,
+  #section-doordash .block-video,
+  #section-doordash .block-posters { background: #FF3008; transition: none; }
+
+  /* (FIRST PAGE STOP lives in main.js: a fling that brings DoorDash's
+     or Infiniti's first page into frame is stopped dead there, with no
+     scroll-snap, which "hunts".) */
+
+  /* DoorDash headline breaks after the brand word:
+     "DoorDash / Overdelivers" as two clean lines instead of a ragged
+     natural wrap. Mobile only; desktop keeps the single line. */
+  #section-doordash .cs-intro-title .line > .word:first-child { display: block; }
+
+  /* DoorDash social carousel ~30% bigger: full-bleed width (80vw to
+     100vw = +25% linear). The tight 1920/844 crop stays, because the
+     sources carry baked-in empty margins above and below the artwork;
+     widening the crop would add air, not art. */
+  .social-carousel { width: 120vw; max-width: none; flex: none; }   /* a further +20%: the block's flex centring bleeds it 10vw past each edge, clipped by the page; flex:none so the block can't shrink it back */
+
+  /* phone-only line breaks in copy/quotes (see .phone-br in global.css) */
+  .phone-br { display: inline; }
+
+  /* ── Seamless: uncap the copy column (id-selector to outrank the
+       desktop #section-seamless 45vw caps) ─────────────────────────── */
+  #section-seamless .cs-intro-copy { max-width: 100%; }
+  #section-seamless .cs-intro-quote { max-width: 100%; }
+  /* Infiniti's NCAA feature paragraph runs the overview's full measure
+     (the desktop caps it narrower) */
+  #section-infinity .cs-feature .cs-intro-copy { max-width: 100%; }
+  /* the NCAA film closes up under its paragraph: the feature's film
+     block drops its 52pt top gap; the paragraph's own 2vh margin is the
+     seam */
+  #section-infinity .cs-feature .block-video { padding-top: 2vw; }
+
+  /* ── PG&E: retire the desktop-geometry leftovers in the stack ──── */
+  #section-pge .cs-intro-social-copy { transform: none; }
+  /* LOGO LOCKUP (PG&E and Seamless alike): the brand mark on the left
+     and the title locked up beside it on one row, the copy (and Seamless's
+     quote) running full width below. */
+  #section-pge .cs-intro-social-copy,
+  #section-seamless .cs-intro-social-copy {
+    display: grid; grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 4vw; row-gap: 6vw; align-items: center;
+  }
+  #section-pge .cs-intro-brandlogo,
+  #section-seamless .cs-intro-brandlogo { grid-column: 1; grid-row: 1; margin: 0; }
+  #section-pge .cs-intro-title,
+  #section-seamless .cs-intro-title { grid-column: 2; grid-row: 1; margin: 0; }
+  #section-pge .cs-intro-copy,
+  #section-seamless .cs-intro-copy,
+  #section-seamless .cs-intro-quote { grid-column: 1 / -1; }
+  /* the PG&E mark stands the height of its two-line title */
+  #section-pge .cs-intro-brandlogo { height: 18vw; }
+  /* PG&E wears the fact-grid dressing: a rule above and below the
+     lockup, then OVERVIEW + the paragraph, then the closing rule, the
+     pieces the grid sections carry, on the social panel. Grid rows: rule
+     (the container's ::before) / lockup / the paragraph, which carries the
+     two lower rules as its own borders and the OVERVIEW label as its
+     ::before. Rules and label ride currentColor = the section ink. */
+  #section-pge .cs-intro-social-copy { row-gap: 0; }
+  #section-pge .cs-intro-social-copy::before { content: ""; grid-column: 1 / -1; grid-row: 1; border-top: 1px solid; }
+  #section-pge .cs-intro-brandlogo,
+  #section-pge .cs-intro-title { grid-row: 2; margin: 5vw 0; }
+  #section-pge .cs-intro-copy {
+    grid-row: 3; margin: 0; padding: 5vw 0 7vw;
+    border-top: 1px solid; border-bottom: 1px solid;
+  }
+  #section-pge .cs-intro-copy::before {
+    content: "Overview"; display: block; margin-bottom: 3vw;
+    font-family: 'Work Sans', sans-serif; font-weight: 600; font-size: 11px;
+    letter-spacing: 0.14em; text-transform: uppercase; line-height: 1;
+  }
+  /* PG&E ink: #7E5509 */
+  #section-pge .cs-intro-social-copy,
+  #section-pge .cs-intro-title,
+  #section-pge .cs-intro-copy { color: #7E5509; color: color(display-p3 0.4913 0.3332 0.0339); }
+  /* the phone frame dead centre (its desktop 6vw left margin would
+     put it 12pt right of centre under align-self) */
+  #section-pge .phone-frame { transform: none; margin: 0 auto; }
+  /* Pin variant (currently inactive, see the next comment): the frame pins
+     near the top of the glass while 65lvh of runway scrolls under it, and the
+     visitor's scroll fades the phone up, then the film inside it a beat
+     later. [PGE LOCK] in main.js arms this and writes the opacities frame by
+     frame; nothing here transitions, because the scroll is the timeline. */
+  /* No pin: both wrappers stay display: contents, so the phone sits in
+     normal flow and travels with the copy above it like every other block on
+     the page. What survives is the entrance below: the pair slides up as it
+     arrives. The wrappers and the .lock-armed class are kept because the
+     entrance hangs off them, and because restoring a pin is then a two-rule
+     change. (If one is restored: WebKit constrains a sticky box to its
+     container's content box, so the runway needs a real height; a runway made
+     of padding gives it nowhere to travel and it never pins.) */
+  #section-pge .cs-social-row { gap: 2vh; }
+  /* Slide-up entrance, staggered: the phone rides up into place, then the
+     film rises into its window a beat behind. Time-based, not tied to scroll
+     position (a thumb flick would consume a scroll-linked reveal in a couple
+     of frames); [PGE LOCK] trips .is-in as the phone arrives and the
+     transitions below play at their own speed whatever the scroll is doing.
+     The film's slide happens inside .phone-screen's clip, so it rises out of
+     the black bed and can never escape the frame art. Every rule carries
+     #section-pge: the centring rule above is an id selector and would
+     otherwise win the transform. */
+  #section-pge .phone-lock.lock-armed .phone-frame {
+    opacity: 0; transform: translateY(18vw);
+    transition: opacity 0.42s ease-out, transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  #section-pge .phone-lock.lock-armed .phone-screen {
+    opacity: 0; transition: opacity 0.42s ease-out 0.18s;
+  }
+  #section-pge .phone-lock.lock-armed .phone-screen video {
+    transform: translateY(30%);
+    transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.18s;
+  }
+  #section-pge .phone-lock.lock-armed.is-in .phone-frame { opacity: 1; transform: none; }
+  #section-pge .phone-lock.lock-armed.is-in .phone-screen { opacity: 1; }
+  #section-pge .phone-lock.lock-armed.is-in .phone-screen video { transform: none; }
+  /* no highlighter strips on the paragraph on phones */
+  #section-pge .cs-intro-copy .copy-lines { background: none; padding: 0; margin-left: 0; }
+  /* The map board becomes a closing block instead of a cover-cropped
+     background sliver: static, 16:9, after the stacked content. The
+     beads canvas is pointer-gated off already; hide its element. */
+  /* the topo map board is off on phones */
+  #section-pge .cs-mapfx { display: none; }
+
+  /* ── Broadcast: the highlighter ────────────────────────────────
+       The section pauses and the visitor's own scroll drags a bright
+       highlighter across the subline, left to right, the type flipping
+       to black under it so it stays readable; it signals that the title
+       can be tapped for another commercial. [SPOT HIGHLIGHT] in main.js
+       clones the subline (minus the credits) into an overlay and drives
+       --sweep; the clip is what moves, so the ink underneath never
+       reflows. Scroll-linked on purpose here, unlike PG&E: the lock is
+       what holds the visitor still long enough to spend the scroll on it. ── */
+  /* The lock's phone geometry. The overlay's look, the bold and the
+     desktop's 50vh / 12vh runway live in global.css; these two rules
+     outrank them by source order. */
+  #section-bookclub .spot-lock.lock-armed { display: block; height: 78lvh; }
+  #section-bookclub .spot-lock.lock-armed .spot-lock-stage {
+    display: block; position: sticky; top: 20lvh;
+  }
+
+  /* ── Broadcast: two long lines ─────────────────────────────────── */
+  /* Desktop pins hint + credits to one unbreakable row (~490pt). On
+     the phone: the hint subline is one long line and the credits one long
+     line under it. The copy column's desktop cap (~240pt) would fold both;
+     each measures ~292pt at 15px. (A long credit, the MCTV Odenkirk line,
+     clips off the right edge, the desktop's own accepted trade.) */
+  /* Both the line and its highlighted copy run one step lighter: black
+     on bright yellow reads heavier than white on near-black, so dropping the
+     whole line to weight 200 compensates without breaking the metric parity
+     the overlay depends on. Work Sans' @font-face is unclamped to 100-900 in
+     global.css so 200 can actually render. */
+  #section-bookclub .cs-feature .cs-intro-copy,
+  #section-bookclub .spot-hl { font-weight: 200; }
+  #section-bookclub .cs-feature .cs-intro-copy { white-space: nowrap; max-width: none; }
+  #section-bookclub .spot-credits { display: block; margin: 0.9em 0 0; white-space: nowrap; }
+  #section-bookclub .spot-credit-part { white-space: nowrap; display: inline-block; }
+  /* Amazon breaks before "at", Microsoft before "of": the phone would
+     otherwise pull each onto the line above. Both data strings already carry
+     the \n, but outside the social variant .cs-intro-title .line is inline,
+     so the break is only a space and the phone rewraps. Making the lines
+     blocks lands the break the copy was written for. Desktop wraps to the
+     same two lines on its own and keeps its inline lines. */
+  #section-amazon .cs-intro-title .line,
+  #section-microsoft .cs-intro-title .line { display: block; }
+  /* the title breaks after the first word: "Random / Broadcast Spots" */
+  #section-bookclub .cs-intro-title .line > .word:first-child { display: block; }
+
+  /* ── Touch targets (44pt Apple floor) ──────────────────────────── */
+  /* hamburger 20% smaller: scale the bar box, so the spring animation's
+     offsets and the button's 12px padding / tap target are untouched */
+  .hamburger-box { transform: scale(0.8); transform-origin: 50% 50%; }
+  /* CORNER LOCK: one inset, --corner, from the status bar's bottom and
+     from the screen's side for both pieces of chrome: the burger's bars (not
+     its padded box) start --corner in and --corner down; the counter's right
+     edge sits --corner from the right, centered on the bars' row. (The
+     desktop 5vw axes and the translate(50%) counter trick would leave the
+     counter ~2pt off the right edge on a 402pt phone and both pieces 34pt
+     below the bar.) Offsets below undo the button's 12px padding and the
+     0.8-scaled box's centering (3px / 1.9px). */
+  :root { --corner: 16px; }
+  .site-nav .hamburger {
+    top: calc(env(safe-area-inset-top, 0px) + var(--corner) - 13.9px);
+    left: calc(var(--corner) - 15px);
+  }
+  .proj-counter {
+    /* the bars' row is 15.2px tall from the bars' top; the counter's
+       line box (~17px) is centered on that row */
+    top: calc(env(safe-area-inset-top, 0px) + var(--corner) + 7.6px);
+    right: var(--corner);
+    transform: translateY(-50%);
+  }
+  /* pill column: left edge on the bars' left edge, 2px under the button */
+  .site-nav-list {
+    top: calc(env(safe-area-inset-top, 0px) + var(--corner) + 31px);
+    left: var(--corner);
+  }
+  /* pills 20% smaller and the column tighter: 42pt tall / 10pt gaps
+     become ~34pt / 5pt, so 14 pills fit in ~540pt */
+  .site-nav-pill { padding: 9px 13px; font-size: 12px; }
+  .site-nav-list { gap: 5px; }
+  /* width/height must grow too: the global border-box rule makes
+     padding eat inward of the base 22px box */
+  .hud-btn { width: 44px; height: 44px; padding: 11px; }
+  .hud-scrub { height: 44px; }
+  /* FILM CONTROLS, phone edition. The readout is hidden inside
+     .phone-screen (too narrow for it) and shown everywhere else, which made
+     the bars inconsistent. The numbers come off all of them here, and what
+     is left is 15% bigger: the three glyphs, the bar and the playhead. Tap
+     targets stay 44pt. */
+  .hud-time { display: none; }
+  /* A further 15% on the glyphs and the bar, the row tucked to the bottom
+     edge and centred as one cluster. The 44pt tap targets are twice the
+     height of the glyphs inside them, so centring everything in that band
+     leaves ~25pt of air under each icon; the glyphs and the bar are
+     bottom-aligned instead and share a 19pt baseline off the frame's floor.
+     The tap targets stay 44pt; only the ink moves. */
+  .hud-btn svg { width: 18.5px; height: 18.5px; }
+  .hud-scrub::before,
+  .hud-fill { height: 2.65px; top: auto; bottom: 13px; margin-top: 0; }
+  .hud-fill::after { width: 15.9px; height: 15.9px; border-width: 2px; }
+  .film-hud { justify-content: center; align-items: flex-end; gap: 12px; padding: 12px 16px 6px; }
+  .hud-btn { place-items: end center; padding: 11px 11px 4px; }
+  .hud-scrub { flex: 0 1 42%; }
+  [data-sound-toggle] { padding: 12px 22px; }
+
+  /* ── Goodyear's cloud deck, on the phone ──
+       The deck is hidden below 900px in global.css because the desktop
+       geometry was never checked there; turned back on for phones only
+       (this sheet's query is narrower than that one and loads after
+       it). [CLOUD PARALLAX] in main.js carries the matching gate. ── */
+  .cs-clouds { display: block; }
+  /* 30% bigger, and the highest one (the large B that straddles the
+     seam into Jell-O at -8%) drops a fifth of a screen so it reads as a
+     cloud rather than a crop. The width and the top come through vars the
+     template sets, so this retunes them without touching the desktop deck
+     or the parallax transform. */
+  #section-goodyear .cs-cloud {
+    width: calc(var(--cw) * 1.3);
+    /* each cloud steps a fifth of the way to the centre line:
+       left + 0.2 x (50% - left), which folds to this. The deck is drawn for a
+       1440-wide stage, so at 402 the edge clouds would hang too far off the glass. */
+    left: calc(var(--cleft) * 0.8 + 10%);
+  }
+
+  /* ── Crowd speech at phone scale ───────────────────────────────── */
+  .crowd-say { font-size: 15px; max-width: min(26ch, calc(100vw - 24px)); }
+  .crowd-say .say-ink { padding: 2px 6px; }
+
+  /* ── Interactive surfaces: no double-tap zoom, no long-press
+       callout over gameplay ───────────────────────────────────────── */
+  .cs-intro-title,
+  .crowd-face,
+  #heroFace,
+  .hud-btn,
+  .site-nav-pill,
+  [data-sound-toggle] { touch-action: manipulation; }
+  .emoji-crowd,
+  .info-about-photo,
+  .splash-pane { -webkit-touch-callout: none; }
+
+  /* ── Info card bottom clears the home indicator / glass bar ────── */
+  #section-info { padding-bottom: calc(3vh + env(safe-area-inset-bottom, 0px)); }
+
+  /* MetLife METRICS: Snoopy + Woodstock ride the right edge of the cell,
+     centred on the label + stat line, instead of stacking under the stat,
+     and the rules close in around them (the cell no longer needs the stacked
+     art's height or the 7vw bottom air). */
+  .cs-ig-fact:has(.cs-ig-fact-art) {
+    position: relative; display: block;
+    padding: 3.5vw 36vw 3.5vw 0;
+    min-height: 24.6vw;   /* the art (18.2vw tall at 21vw wide) + 3.2vw air above AND below */
+  }
+  /* equal air above the ears and under the feet */
+  .cs-ig-fact-art {
+    position: absolute; right: 10vw; bottom: 2.2vw;   /* two steps in from the edge; a touch lower */
+    width: 21vw; margin: 0;
+  }
+
+  /* the Trump fire sprite 30% bigger, up and to the right: desktop hangs
+     the whole body under the baseline (translateY(92%)); here most of it rides
+     above the line and it steps 30% of its width to the right, clear of the
+     final "e" */
+  /* the lion, placed where the fire sprite stood on phones (1.495em,
+     translate(30%, 35%)): same visible top, feet and left edge, allowing for
+     the global -0.12em margin */
+  #section-trump .cs-intro-title { --title-logo-h: 1.881em; }
+  #section-trump .cs-intro-title .cs-title-logo img,
+  #section-trump .cs-intro-title .cs-title-logo video { transform: translate(21.2%, 29.1%); }
+
+  /* type-floor bumps: the 22% stat's detail line and the GIZMODO
+     attribution would be 9-10px at phone scale */
+  .cs-ig-fact-detail { font-size: 12.5px; }
+  .cs-intro-quote .src { font-size: 11px; }
+
+  /* THE END: the desktop art deliberately bleeds 115vw / -8vw, which at
+     402pt would clip the T and d flourishes. Contain it: full viewport
+     width, baseline math rescaled by the same 100/115 factor. */
+  .the-end { width: 100vw; left: 0; bottom: -8.66vw; }
+
+  /* SEAMLESS: the liquid-glass card is gone; the film leaves the
+     background and sits as a block under the paragraph and the press quote,
+     on the panel's ground, using the film's own pink (global.css) so the
+     block's edges dissolve into it. The block is the vertical cut
+     (.cs-intro-bgs-phone, 9:16); the desktop's horizontal loop
+     (.cs-intro-bgs, with its grain overlay) is display: none here, so it
+     never intersects and never fetches on a phone. */
+  #section-seamless .cs-intro { display: flex; flex-direction: column; }
+  #section-seamless .cs-intro-bgs { display: none; }
+  /* 138% of the glass (100 x 1.2 x 1.15 = 138vw): the frame keeps every
+     plume inside it, and at 138vw the frame's outer 14% each side lies past
+     the glass, so during an explosion the smoke's far edges run off the
+     screen edge (a bezel, not a visible frame edge on the pink). The
+     buildings stand centred at 79% of the glass. .cs-intro clips the bleed
+     on the x axis only (no scroll container: the y axis stays visible). No
+     bottom crop: fireballs hang to 98% of the frame.
+     The gap: the frame's top 28% is flat pink in every frame (smoke peaks
+     28-30% down, standing roofs at 44%), so the block rides up over the
+     title, the paragraph and the quote by 101vw (86vw for the 120vw block,
+     plus 15vw, 6% of the film's height); pink over pink, the overlap is
+     invisible, and the copy block's z-index: 1 (global.css) keeps the type
+     painted above the film, so the plumes rise behind the quote.
+     Soft masks: the block's top 10% (always flat) so it can never draw an
+     edge across the type, and the outer 3% of each side (now past the
+     glass; kept for wider screens). pointer-events: none so the overlap
+     never eats a tap. The frame's bottom 2% is flat in every frame, so
+     the intro's 5vh bottom pad and that 2% fold away under the block and
+     Jell-O starts on the frame's floor. */
+  /* margin-top -118vw puts a standing roof (43.5% down the frame) two
+     quote line-heights (~40pt) under the quote's second line, just under
+     GIZMODO, and a smoke peak reaches the paragraph's last lines. The
+     bottom is cropped: the box is the frame's top 86.7% (standing bases sit
+     at 79.7%; the crop leaves 7% of frame = ~70pt of ground; a larger crop
+     would cut through the ground floors); object-position: top keeps the
+     film's top edge in place. The intro clips on both axes and its bottom
+     pad is 0, so Jell-O starts on the crop line. Cost: the fireballs'
+     lowest ~11% clips at the section edge in the explosion frames. */
+  #section-seamless .cs-intro { overflow: hidden; overflow: clip; padding-bottom: 0; }
+  #section-seamless .cs-intro-bgs-phone {
+    display: block; position: relative; z-index: 0; order: 2; flex: none;
+    /* the three numbers are DialKit dials in dev (--sm-w / --sm-lift /
+       --sm-ratio on <html>, src/scripts/dials.js); these are the shipped values */
+    width: var(--sm-w, 138vw); aspect-ratio: var(--sm-ratio, 1080 / 1665); align-self: center;
+    margin-top: calc(-1 * var(--sm-lift, 118vw));
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 10%);
+    mask-image: linear-gradient(to bottom, transparent, #000 10%);
+  }
+  #section-seamless .cs-intro-bgs-phone video {
+    object-position: top;   /* the box crops the frame's bottom, never its top */
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 3%, #000 97%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 3%, #000 97%, transparent);
+  }
+}
+
+/* ── HOLD COURT feedback ring: outside the width wrapper. main.js
+     spawns it on any coarse pointer (iPad, landscape phone), so its styles
+     must exist there too. The class is JS-spawned only; desktop never
+     creates it. ── */
+.crowd-hold-ring {
+  position: fixed;
+  width: 18px; height: 18px;
+  margin: -9px 0 0 -9px;
+  border: 3px solid #C5C1F6;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 2147483000;
+  animation: hold-ring 0.55s ease-out forwards;
+}
+@keyframes hold-ring {
+  from { transform: scale(0.6); opacity: 0.95; }
+  to   { transform: scale(3.4); opacity: 0; }
+}
+
+/* [PHOTO SLIDES] under reduced motion: the still swaps, no slide. */
+@media (prefers-reduced-motion: reduce) {
+  #section-doritos .photo-row img,
+  #section-trump .photo-row img { transition: none !important; }
+}

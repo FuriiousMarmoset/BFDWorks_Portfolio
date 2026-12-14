@@ -1,0 +1,105 @@
+---
+import { LOOP_BASE } from '../data/media.js';
+// INFO closer: yellow field, blue tech-mono copy on the left, the stack credits, contact lines, and an ABOUT
+// column on the right. Sits as the last section; the nav pill is "Info".
+// LIVE CHAT: the number is inert text unless the owner is Online in the Chatwoot app — then main.js [LIVE CHAT]
+// arms it and a click unfolds the thread box below. No server and no secrets: presence rides the chat websocket
+// itself (Chatwoot paywalls API tokens, so there is no server-side presence). Away means inert, there is no
+// answering machine, and threads live for one page life (refresh = clean slate, no localStorage). Config = two
+// public consts in main.js (INBOX + PROBE); blank means dormant.
+
+// The five stack credits carry links on the tool names: object entries render pre + <a> + post; plain
+// strings stay plain.
+const copyLines = [
+  { pre: 'Coded exclusively with ', link: 'CLAUDE CODE', url: 'https://claude.com/claude-code', post: '.' },
+  { pre: 'using ', link: 'GITHUB', url: 'https://github.com', post: ' for version control.' },
+  { pre: 'using ', link: 'VERCEL', url: 'https://vercel.com', post: ' for deployment.' },
+  { pre: 'using ', link: 'PORKBUN', url: 'https://porkbun.com', post: ' for domain routing.' },
+  { pre: 'using ', link: 'BUNNY.NET', url: 'https://bunny.net', post: ' for video streaming.' },
+];
+---
+<section id="section-info" class="section info-section">
+  {/* .info-row top-aligns the two columns against each other while the
+      section keeps centering the composition as a whole — that's what
+      lets the ABOUT column tuck under the tabbed-out info-note instead
+      of vertically centering over it. */}
+  <div class="info-row">
+  <div class="info-copy">
+    <p class="info-first">This website is ALWAYS in development.</p>
+    {copyLines.map((l) => l === ''
+      ? <br />
+      : typeof l === 'string'
+        ? <p class="info-stat">{l}</p>
+        : <p class="info-stat">{l.pre}<a href={l.url} target="_blank" rel="noopener">{l.link}</a>{l.post}</p>)}
+    <br />
+    <div class="info-contact">
+    <p>Bryan Denman</p>
+    <p><a href="mailto:Bryan@BFDWorks.com">Bryan@BFDWorks.com</a></p>
+    {/* SF line sits ABOVE the number so the unfolding chat box below never pushes it around. */}
+    <p>SF. CALIFORNIA.</p>
+    {/* Inert by default; main.js [LIVE CHAT] arms it (underline +
+        click→unfold) only while presence says the owner is Online. */}
+    <p><span class="tel" data-chat-number>1.720.839.0983</span></p>
+    </div>
+    <div class="chat-box" data-chat-box hidden>
+      <div class="chat-thread" data-chat-thread aria-live="polite"></div>
+      <textarea data-chat-text rows="3" maxlength="1000" placeholder="Type to Bryan — he’s around…" aria-label="Chat message to Bryan"></textarea>
+      <div class="chat-row">
+        <button type="button" data-chat-send>SEND →</button>
+        <span class="chat-status" data-chat-status></span>
+      </div>
+    </div>
+    {/* Giant sign-off: two stacked lines at the bottom of the contact column, same mono voice as the
+        card, just enormous. */}
+    <p class="info-thanks">THANK<br />YOU</p>
+  </div>
+  {/* ABOUT column: photo + resume, in the card's mono blue. "Currently working at" is bold, full ink. */}
+  <aside class="info-about">
+    {/* Footer spinner: a chunky 6-arm asterisk — full horizontal bar + 4 diagonals at 60° — floating in
+        the yellow gutter off the photo's top-right corner. Vertical lock: the horizontal bar's BOTTOM
+        edge rides the first info line (the bar sits at 57.5% of the viewBox, so .info-asterisk's top
+        calc backs that fraction out of the size). Motion: ~1s full 360° ease-in-out, ~1.5s dead hold,
+        repeat — keyframes in global.css. Decorative only. */}
+    <svg class="info-asterisk" viewBox="0 0 100 100" aria-hidden="true">
+      <g stroke="#4137D9" stroke-width="15" stroke-linecap="round">
+        <line x1="10" y1="50" x2="90" y2="50" />
+        <line x1="10" y1="50" x2="90" y2="50" transform="rotate(60 50 50)" />
+        <line x1="10" y1="50" x2="90" y2="50" transform="rotate(120 50 50)" />
+      </g>
+    </svg>
+    <img class="info-about-photo" src="/assets/ABOUT_BRYAN_.jpg" alt="Bryan Denman" loading="lazy" decoding="async" />
+    <div class="info-about-copy">
+      <p class="info-about-oneline">SF/CA ~ AD / ACD / CD</p>
+      <br />
+      <p class="info-about-current info-about-oneline">Currently hunting a full time Brand Side role in San Francisco. The DMs are open.</p>
+      <p class="info-about-gap">ART DIRECTOR / CREATIVE</p>
+      <p class="info-about-head">EDUCATION</p>
+      <p>1 year(s) Venables Bell & Partners</p>
+      <p>1 year(s) Goodby Silverstein & Partners</p>
+      <p>8 year(s) Crispin Porter & Bogusky</p>
+      <p class="info-about-head">FREELANCE</p>
+      <p>MRY / CPB / BBDO / SRG / FORSMAN / VAYNERMEDIA / FREEMAN / REVERY / CANVAS / PUBLICIS / LUCKY GENERALS / YETI / SUPERCELL / FORTNIGHT / GUT / VCCP / FCB /</p>
+      <p class="info-about-head">SCHOOL</p>
+      <p>MAS ( Art Direction )</p>
+      <p>Loyola Marymount University ( Finance )</p>
+      <p class="info-about-gap">Have Friends. Have Awards. Will Travel.</p>
+    </div>
+  </aside>
+  </div>
+  {/* Clawd: the animated mascot (idle → blink → whips out a pixel laptop and TYPES → tucks it away,
+      43 frames @ 12fps, 3.6s), cropped to the character and encoded as the standard transparent-video
+      pair, served off the Bunny loops/ zone like every ambient loop. SOURCE ORDER MATTERS: the HEVC-alpha
+      .mov goes FIRST — Safari takes it and honors its alpha; Chromium/Firefox can't do hvc1 and fall
+      through to the VP9-alpha .webm. [CLAWD] in main.js runs the IO play/pause + reduced-motion (holds
+      the idle first frame). No CSS keyframes and no shadow; the cycle is the asset's. Anthropic's
+      mascot, used as an homage next to the "Coded exclusively with CLAUDE CODE." credit above. */}
+  <div class="claude-dancer" role="img" aria-label="Clawd the Claude Code crab, typing on a tiny laptop">
+    {/* NO `loop`: looping would keep the laptop out almost continuously. Without it the element fires
+        'ended' and [CLAWD] in main.js rests it on the last frame (the idle pose, after the laptop is
+        tucked away) before replaying. */}
+    <video muted playsinline preload="none" aria-hidden="true">
+      <source src={`${LOOP_BASE}/CLAWD_LOOP_.mov`} type='video/mp4; codecs="hvc1"' />
+      <source src={`${LOOP_BASE}/CLAWD_LOOP_.webm`} type="video/webm" />
+    </video>
+  </div>
+</section>

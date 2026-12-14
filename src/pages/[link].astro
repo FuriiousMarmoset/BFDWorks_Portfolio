@@ -1,0 +1,55 @@
+---
+// bfdworks.com/<name> — [SECTION LINKS]: a short link straight to one section
+// of the homepage (bfdworks.com/pge → PG&E), for sending someone one piece of
+// work. One page per entry in sectionLinks (src/data/sections.js), so a new
+// section with a nav pill gets its link for free.
+//
+// Why a page and not a vercel.json redirect: a redirect hands link previews
+// (iMessage, Slack, LinkedIn) the homepage's card. This page carries the
+// section's OWN title for the preview — previewers don't follow the forward
+// below — then sends the visitor on to /#section-<id>, where the browser's
+// own anchor jump and [DEEP LINK] in main.js land the section.
+//
+// noindex: it is a doorway, not content — the homepage is the canonical.
+// Not in public/sitemap.xml (static) or robots.txt.
+import { sectionLinks } from '../data/sections.js';
+
+export function getStaticPaths() {
+  return sectionLinks.map((l) => ({ params: { link: l.slug }, props: l }));
+}
+
+const { slug, target, name } = Astro.props as { slug: string; target: string; name: string };
+const heading = `${name} — Bryan Denman`;
+const dest = `/#${target}`;
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{heading}</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://bfdworks.com/">
+<meta property="og:title" content={heading}>
+<meta property="og:description" content="Bryan Denman is an award-winning creative director in advertising. Building brands through superior storytelling and visual design. He is based in San Francisco.">
+<meta property="og:type" content="website">
+<meta property="og:url" content={`https://bfdworks.com/${slug}`}>
+<meta property="og:site_name" content="DENMAN">
+<meta property="og:image" content="https://bfdworks.com/assets/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Red ink sketch of a walking lion with arrows in its back — the DENMAN portfolio hero">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="/assets/favicon.png">
+<script is:inline define:vars={{ dest }}>location.replace('/' + location.search + dest.slice(1));</script>
+<noscript><meta http-equiv="refresh" content={`0; url=${dest}`}></noscript>
+<style is:inline>
+  html, body { margin: 0; background: #EEEDE9; color: #111; }
+  body { font: 16px/1.4 system-ui, -apple-system, sans-serif; padding: 24px 16px; }
+</style>
+</head>
+<body>
+  <a href={dest}>{name} →</a>
+</body>
+</html>

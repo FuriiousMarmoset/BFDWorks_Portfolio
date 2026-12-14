@@ -1,0 +1,184 @@
+---
+// THE HERO SWITCH lives in src/data/hero.js: 'classic' renders the reveal
+// window with the lion-loop hero video; 'denman-hype' puts a music video in it. Everything the film needs is in the second branch
+// below plus the film-only <style> in Layout.astro's head.
+import { HERO_FILM, DENMAN_HYPE, FACE_HOME } from '../data/hero.js';
+import { filmSrc, filmPoster } from '../data/media.js';
+import HeroFace from './HeroFace.astro';
+// THE FACE SWITCH (FACE_HOME, same file): 'hero' puts the emoji face dead
+// centre in the reveal window below; 'doordash' moves it to the DoorDash
+// hero photo (CaseStudy.astro) and leaves this window to the film.
+---
+{/*
+  Hero scrollytelling reveal (native scroll: #heroScroll is the runway, #heroSticky pins inside it; the
+  SCROLL DRIVER in main.js maps runway progress to the reveal beats). The state-0 visual is the
+  "lion composite": a looping sketch-style lion video with the DENMAN script lettering and corner info
+  labels overlaid. The composite is rendered TWICE as two vertically-clipped "curtains" (top half /
+  bottom half of the same full-stage pane); main.js pushes the curtains apart while the clip-box video
+  grows in the widening gap.
+
+  Both curtains are CANVASES painted from ONE hidden <video> ([LION PAINTER] in main.js), so both halves
+  show the same frame by construction, and the reveal is a single rAF tween that derives the curtain push
+  from the box height it just wrote ([REVEAL TWEEN]), which is why there is no paper backstop behind the
+  curtains.
+
+  This section is driven by a large, tightly-coupled vanilla script
+  (src/scripts/main.js) that queries these exact element IDs directly via
+  getElementById, so the IDs/structure here must not change without also
+  updating that script.
+*/}
+<div id="heroScroll">
+  <div id="heroSticky">
+    <div id="stage">
+      {/* ONE DECODE SOURCE. Both curtains paint from this single <video> through a canvas each
+          ([LION PAINTER] in main.js), so the two halves carry the same frame by construction. Two
+          independent decoders would leave the halves a frame apart most of the time and the lion's
+          linework would step across the centre cut.
+          Hidden here (#stage > .lion-video is opacity:0) but fully laid
+          out, so it really decodes; the scoped selector means splash
+          mode — which MOVES this element into #splashPane — shows it
+          normally. */}
+      <video class="lion-video" muted loop playsinline autoplay preload="auto" poster="/assets/LION_poster.webp" aria-hidden="true">
+        {/* VP9, not AV1: AV1 CRF44 is 42% smaller (1.7MB vs 1.0MB) and visually indistinguishable, but
+            slower to the first painted frame on a fast connection (697ms vs 579ms median over five cold
+            runs each) because at this file size the bytes are not the bottleneck, AV1's decode start-up
+            is. It wins on slow links (5.1s vs 7.1s at 3 Mbit); this build optimises for fast
+            connections. */}
+        <source src="/assets/LION_.webm" type="video/webm" />
+        <source src="/assets/LION_.mp4" type="video/mp4" />
+      </video>
+      {/* PHONE FAST PATH. This inline script runs the moment
+          the parser has emitted the element — BEFORE its resource
+          selection, which is queued as a task. (1) On every iOS device
+          (html.ua-ios, stamped by the head sniffer) it puts the mp4
+          source first: iOS would otherwise pick and start downloading
+          the webm it plays in software, only for main.js to swap it and
+          restart the fetch (1.77 MB thrown away, the real file requested
+          ~150 ms later). (2) On touch PHONES it moves
+          the element into the splash pane, after the poster still, so
+          the lion is fetching, decoding and playing in place before
+          main.js is even requested. Desktop: a no-op. Same phone gate
+          as splashMode / the .mobile-splash media query. */}
+      <script is:inline>
+        (function () {
+          try {
+            var v = document.currentScript.previousElementSibling;
+            if (!v || v.tagName !== 'VIDEO') return;
+            var touch = matchMedia('(hover: none) and (pointer: coarse)').matches;
+            var phone = touch && (matchMedia('(max-width: 768px)').matches || matchMedia('(max-height: 500px)').matches);
+            if (document.documentElement.classList.contains('ua-ios') || phone) {
+              var mp4 = v.querySelector('source[type="video/mp4"]');
+              if (mp4 && mp4 !== v.firstElementChild) v.insertBefore(mp4, v.firstElementChild);
+            }
+            if (!phone) return;
+            var pane = document.getElementById('splashPane');
+            if (pane) pane.appendChild(v);   // after the poster: the video paints on top
+          } catch (e) {}
+        })();
+      </script>
+      {['lionTop', 'lionBot'].map((id) => (
+        <div id={id} class="lion-curtain" aria-hidden="true">
+          <div class="lion-pane">
+            {/* The pane wears the poster as its background, so the
+                composite is on screen from first paint (the poster is
+                head-preloaded) and the canvas takes over seamlessly the
+                moment frames exist — both halves at once. */}
+            <canvas class="lion-canvas"></canvas>
+            <img class="lion-lettering" src="/assets/DENMAN_FULL_.webp" alt="" />
+            <img class="lion-info" src="/assets/INFO_.webp" alt="" />
+            {/* LinkedIn icon under the baked SAN FRANCISCO label (top
+                curtain only — it rides the curtain through the reveal
+                split; the sr-only duplicate below carries accessibility
+                since the curtains are aria-hidden). */}
+            {id === 'lionTop' && (
+              <a class="lion-linkedin" href="https://www.linkedin.com/in/bryandenman/" target="_blank" rel="noopener" tabindex="-1">
+                <img src="/assets/LINKEDIN_ICON_.webp" alt="" />
+              </a>
+            )}
+          </div>
+        </div>
+      ))}
+      <h1 class="sr-only">DENMAN — The Creative Portfolio of Bryan Denman, Art Director in San Francisco</h1>
+      <a class="sr-only" href="https://www.linkedin.com/in/bryandenman/" target="_blank" rel="noopener">Bryan Denman on LinkedIn</a>
+    </div>
+    <div id="clipBox"><div id="clipBoxInner">{HERO_FILM === 'classic' ? (<video id="heroVideo" aria-hidden="true" muted loop playsinline preload="none" poster="/assets/HERO_poster.webp">{/* AV1 first: 3.9MB VP9 → 1.7MB AV1 CRF44;
+        non-AV1 browsers (M1/M2 Safari) fall through to the VP9/H.264 pair. */}<source src="/assets/HERO_AV1_.mp4" type='video/mp4; codecs="av01.0.08M.08"' /><source src="/assets/HERO_.webm" type="video/webm" /><source src="/assets/HERO_.mp4" type="video/mp4" /></video>) : (
+      <Fragment>
+        {/* DENMAN HYPE (HERO_FILM = 'denman-hype'). Same id, so
+            main.js drives it exactly as it drove the classic loop: playback
+            starts at the first of lion-buffered / first scroll / 2.5s, the
+            black-screen guard, [HERO IDLE]'s off-screen pause, the tap
+            retry. `case-video` + data-hud + the pill below enlist it in the
+            case films' sound system and [FILM HUD] (one-click Unmute, mute
+            back from the bar, audio exclusive with the other films, [FAR
+            MUTE] once it is well off screen). It is NOT data-src, so the
+            case films' lazy loader leaves it alone.
+            BYTES: no src and no poster in the markup. WebKit does not honour
+            preload="none" (only a missing source holds it), and this file
+            is a 2:00 1080p film, so the inline script below parks the
+            source until the first play(), and holds the poster until the
+            lion is moving, like [CRITICAL PATH] does for every other poster
+            (in the first wave its 62KB costs the lion ~100ms of LCP). Phones
+            never see this hero (display:none) and never fetch a byte of
+            film or poster. */}
+        <video id="heroVideo" class="case-video" data-hud muted loop playsinline preload="none" aria-label={DENMAN_HYPE.label} data-film-poster={filmPoster(DENMAN_HYPE.name)} data-film-src={filmSrc(DENMAN_HYPE.name)}></video>
+        <button class="sound-toggle" type="button" data-sound-toggle aria-label="Unmute video" aria-pressed="false">
+          <span class="label-off">Unmute</span>
+        </button>
+        {/* The phone gate is the PHONE FAST PATH's / splashMode's (belt and
+            braces: main.js never plays the hero on a phone). POSTER HOLD: a
+            1x1 #111 stand-in (the window's own backstop colour) until the
+            lion plays or 2.5s pass ([CRITICAL PATH]'s own gate and
+            failsafe), then the real frame. The stand-in matters: main.js's
+            poster probe re-stamps whatever poster attribute it finds, and
+            with none it would write the string "null". SOURCE HOLD: the
+            film's bytes start at the first play(), whoever calls it (the
+            same moment the classic loop's did). FROM THE TOP:
+            playback starts while the curtains are still shut, so the first
+            time the reveal opens the film goes back to 0:00 and the visitor
+            meets its opening, not its middle. While the window is shut
+            (0px tall) its pill and HUD are inert: no invisible keyboard
+            stops at the top of the page. */}
+        <script is:inline>
+(function () {
+  try {
+    var v = document.getElementById('heroVideo');
+    var box = document.getElementById('clipBox');
+    var inner = document.getElementById('clipBoxInner');
+    if (!v || !box || !inner) return;
+    var touch = matchMedia('(hover: none) and (pointer: coarse)').matches;
+    if (touch && (matchMedia('(max-width: 768px)').matches || matchMedia('(max-height: 500px)').matches)) return;
+    v.poster = 'data:image/gif;base64,R0lGODlhAQABAIAAABEREQAAACwAAAAAAQABAAACAkQBADs=';
+    var poster = v.getAttribute('data-film-poster');
+    var showPoster = function () { if (v.getAttribute('poster') !== poster) v.poster = poster; };
+    var lion = document.querySelector('.lion-video');
+    if (lion) lion.addEventListener('playing', showPoster, { once: true });
+    setTimeout(showPoster, 2500);
+    var src = v.getAttribute('data-film-src');
+    var play = v.play;
+    v.play = function () {
+      if (!v.getAttribute('src')) v.src = src;
+      return play.apply(v, arguments);
+    };
+    if (!('ResizeObserver' in window)) return;
+    var rewound = false;
+    new ResizeObserver(function () {
+      var open = box.offsetHeight > 0;
+      inner.inert = !open;
+      if (open && !rewound) {
+        rewound = true;
+        if (v.currentTime > 0.5) v.currentTime = 0;
+      }
+    }).observe(box);
+  } catch (e) {}
+})();
+        </script>
+      </Fragment>
+    )}
+      {/* Happy face (src/components/HeroFace.astro), dead center on the reveal video when
+          FACE_HOME = 'hero'. */}
+      {FACE_HOME === 'hero' && <HeroFace />}
+    </div></div>
+  </div>
+</div>
+<div id="debug">state: 0</div>

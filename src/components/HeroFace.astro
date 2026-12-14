@@ -1,0 +1,19 @@
+---
+// THE HERO FACE — one markup for both homes (FACE_HOME in
+// src/data/hero.js): Hero.astro renders it in the reveal window
+// ('hero'), CaseStudy.astro in the DoorDash hero photo ('doordash').
+// Same id either way: main.js's face block, the [EMOJI DEATH] egg and the
+// [EMOJI CROWD]'s size match all find it by #heroFace, and its parent is
+// the box it lives, chases and dies in.
+---
+{/* Happy face, dead center on the reveal video; its pupils track the cursor (main.js #heroFace). */}
+<div id="heroFace" aria-hidden="true">
+  <svg viewBox="0 0 100 100" aria-hidden="true">
+    <circle cx="50" cy="50" r="48" fill="#FDCB58"/>
+    <circle cx="33" cy="44" r="15" fill="#fff"/>
+    <circle cx="67" cy="44" r="15" fill="#fff"/>
+    <circle class="pupil" cx="33" cy="44" r="7" fill="#4a2c00"/>
+    <circle class="pupil" cx="67" cy="44" r="7" fill="#4a2c00"/>
+    <rect x="38" y="70" width="24" height="9" rx="4.5" fill="#4a2c00"/>
+  </svg>
+</div>

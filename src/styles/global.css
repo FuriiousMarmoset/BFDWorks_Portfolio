@@ -1,0 +1,3295 @@
+/* ── SELF-HOSTED FONTS ──
+   Latin subsets served same-origin; the two render-blocking
+   fonts.googleapis.com stylesheets cost ~1s of mobile FCP. Work Sans +
+   Figtree are the variable files (one file spans the weights). To change
+   families: swap the woff2 in /assets/fonts + update the matching block here. */
+@font-face {
+  /* Full variable range: the file's wght axis is 100-900, and a narrower
+     `300 600` declaration would clamp anything outside it (a 200 request
+     would render at 300). */
+  font-family: 'Work Sans'; font-style: normal; font-weight: 100 900;
+  font-display: swap; src: url('/assets/fonts/WorkSans-var.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  /* Full variable range: the file carries wght 300-900; a narrower
+     `400 600` declaration would clamp every heavier request (a 700 would
+     render as 600). */
+  font-family: 'Figtree'; font-style: normal; font-weight: 300 900;
+  font-display: swap; src: url('/assets/fonts/Figtree-var.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Playfair Display'; font-style: normal; font-weight: 400;
+  font-display: swap; src: url('/assets/fonts/PlayfairDisplay-400.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Share Tech Mono'; font-style: normal; font-weight: 400;
+  font-display: swap; src: url('/assets/fonts/ShareTechMono-400.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Uniform vertical gap between stacked media blocks (case-study sections),
+   tuned to match Broadway's 6vh rhythm. Single source of truth — every inset
+   block's top/bottom padding and the seam-collapse below reference this. */
+:root { --block-gap: 6vh; }
+
+/* ── CASE STUDY (shared) ──
+   Generic pattern used by CaseStudy.astro for every case-study section, so
+   each new case study is a data entry (see src/data/caseStudies.js), not a
+   new block of CSS. Per-instance values (highlight color, logo size,
+   content position, background image crop) are set via CSS custom
+   properties from CaseStudy.astro's props.
+   Made of two Blocks: .cs-cover (logo + copy over a background still) and
+   .block-video (the embedded case film); order/repetition of blocks is
+   controlled by CaseStudy.astro, not fixed here. */
+.cs-cover {
+  position: relative; width: 100%; height: 100vh; overflow: hidden;
+  z-index: 2; background: #EEEDE9;
+}
+/* ── SECTION INTRO (goldfront-style cover; piloted on DoorDash) ──
+   The section's hero image framed in near-black (#080808, not pure
+   black), then a huge left-aligned serif title, then the section copy as
+   plain light text. Everything left-aligns to the image's edge (the
+   hamburger sits centered in the margin). The title's words cascade-rise
+   when scrolled into view: 0.3125s per word, 0.1s x --index stagger,
+   cubic-bezier(0, 0.35, 0.11, 0.96), each word rising from
+   translateY(0.4em) rotate(2deg) skewY(1deg) at opacity 0.
+   main.js adds .animated via IntersectionObserver ([data-animate-title]). */
+.cs-intro {
+  background: #080808;
+  color: #FBFDFB;
+  /* Sides at 10vw: the intro photo, title and copy sit on the same 80vw
+     content width as the in-section media (.video-frame etc.). Top stays
+     5vw; the hamburger lives in that margin. */
+  /* Bottom is small: the gap to the next block stacks on the block's own
+     top gap. */
+  padding: 5vw 10vw 3vh;
+}
+/* Single source for the intro type sizes, consumed by the base
+   .cs-intro-title / .cs-intro-copy rules and by the fit-to-screen
+   block's svh-ceilinged min() overrides below. Declared on :root, not
+   .cs-intro: the Infiniti NCAA feature closer reuses .cs-intro-title
+   outside any .cs-intro and would collapse to body size otherwise. */
+:root {
+  /* Ellery's Regular 400 is the family's lightest cut, so the clamp
+     shrinks the size to give back visual weight. */
+  --cs-intro-title-fs: clamp(41px, calc(7.55vw - 4px), 171px);
+  --cs-intro-copy-fs: clamp(12px, calc(1.28vw - 0.85px), 19.7px);
+}
+/* Doubled selector on purpose: the generated img-dims.css sets
+   per-asset aspect-ratio via img[src=...] (same specificity bucket,
+   later import, so it wins ties). Two classes outrank it so the band
+   crop actually applies. */
+.cs-intro .cs-intro-img {
+  width: 100%; display: block;
+  /* Wide cinematic crop, capped in vh, so a menu jump to the section shows
+     the framed photo and the first headline line in one viewport:
+     5vw frame + image + 7vh title margin + one 9.5vw title line < 100vh. */
+  /* Band ratio 16:7. */
+  aspect-ratio: 16 / 7;
+  /* With the near-16:9 crop, a photo+headline-in-one-viewport cap
+     would flatten the ratio on laptop screens, so the cap is just: never
+     taller than the viewport. */
+  max-height: 92vh;
+  object-fit: cover;
+  object-position: center;
+}
+/* On phones the 21/9 band gets too thin (~150px); relax the crop. The
+   viewport-fit math still holds easily at this width. */
+@media (max-width: 768px) {
+  .cs-intro .cs-intro-img { aspect-ratio: 16 / 10; }
+}
+/* ── FIT-TO-SCREEN INTROS ──
+   Photo + title + write-up all land above the fold: the intro becomes
+   a 100svh flex column and the photo is the elastic element. 16:7
+   is its natural (maximum) crop and it compresses as the viewport
+   shortens, flooring at max(36svh, 250px) so no screen squeezes it
+   into a ribbon. The chrome compresses with it: top padding and both type
+   sizes take svh ceilings via min(), so the photo doesn't absorb the whole
+   shortfall. The screen height is a ceiling, not a target: max-height, so
+   a vertically tall browser gets the intro at its natural height with the
+   next blocks entering the viewport on the established spacing; nothing
+   stretches to fill.
+   Scoped by :has to the standard photo/loop intros (Broadway's band,
+   PG&E's social split and Seamless's mediawrap keep their own layouts);
+   phones stay width-driven (portrait math would starve the photo), and
+   sub-620px-tall windows fall back to natural flow: below that even
+   floored-photo + compressed chrome can't honestly fit one screen. */
+@media (min-width: 769px) and (min-height: 620px) {
+  /* PRIORITY LADDER: as the viewport shortens, chrome falls apart first
+     and fastest (paddings/margins ride steep svh slopes, near-collapsed by
+     the 620px gate), type gives second (gentle svh ceilings), the photo
+     yields last and least (it only absorbs what the others didn't give
+     back, and its floor is max(38svh, 285px)). Every slope is anchored so a
+     900px-tall viewport computes the same values as a flat scheme; the
+     reordering only shows below ~900. */
+  /* Fact-grid intros (.cs-intro-grid) and the split (.cs-intro-split)
+     opt out of the whole ladder (every :not below): the ruled header adds
+     real height, so a one-screen fit would squeeze the photo to its floor
+     and still overflow the svh box. The grid intro is a document, not a
+     one-screen lockup; it keeps the flat 5vw/10vw/3vh scheme. */
+  .cs-intro:has(> .cs-intro-img, > .cs-intro-media, > .cs-intro-mediawrap):not(:has(.cs-intro-grid, .cs-intro-split)) {
+    display: flex; flex-direction: column;
+    max-height: 100svh;
+    /* 54px at 900-tall (matches the old min(5vw, 6svh)); 24px at 700;
+       12px floor. Cap keeps tall screens exactly as before. */
+    padding-top: clamp(12px, calc(15svh - 81px), min(5vw, 6svh));
+    /* Cap 3vh; 14px floor. */
+    padding-bottom: clamp(14px, calc(16svh - 81px), 3vh);
+  }
+  .cs-intro:has(> .cs-intro-img, > .cs-intro-media, > .cs-intro-mediawrap):not(:has(.cs-intro-grid, .cs-intro-split))
+    > :is(.cs-intro-img, .cs-intro-media, .cs-intro-mediawrap) {
+    flex: 0 1 auto;
+    /* Floor capped by the natural crop (34vw = the 80vw column's 16:7
+       height, minus scrollbar slack): on tall-narrow windows 38svh can
+       exceed natural and would inflate the photo past its own crop, so the
+       floor may only push toward 16:7, never beyond it. */
+    min-height: min(max(38svh, 285px), 34vw);
+  }
+  /* Title margins: 63px/45px at 900 (old 7vh/5vh), 15px/21px at 700,
+     10px/8px floors — the fastest-falling chrome of all. */
+  .cs-intro:has(> .cs-intro-img, > .cs-intro-media, > .cs-intro-mediawrap):not(:has(.cs-intro-grid, .cs-intro-split)) .cs-intro-title {
+    margin: clamp(10px, calc(24svh - 153px), 3.5vh) 0 clamp(8px, calc(12svh - 63px), 2.5vh);
+  }
+  /* Microsoft's photo sits inside .cs-intro-mediawrap (the wrap hosts
+     the absolutely-positioned overlay lockup, which keeps tracking the
+     photo since the photo fills the wrap exactly). The wrap is itself
+     a flex column so the outer shrink actually reaches the img;
+     height:100% would be circular (wrap sized by img). */
+  .cs-intro:has(> .cs-intro-mediawrap) > .cs-intro-mediawrap {
+    display: flex; flex-direction: column;
+  }
+  .cs-intro:has(> .cs-intro-mediawrap) > .cs-intro-mediawrap > .cs-intro-img {
+    flex: 1 1 auto; min-height: 0;
+  }
+  /* Type ceilings, second in the ladder: 12.5svh / 2.4svh on screens
+     >=~867/700 tall, then gentler below, since with chrome giving so much
+     more, type needs to give less. */
+  .cs-intro:has(> .cs-intro-img, > .cs-intro-media, > .cs-intro-mediawrap):not(:has(.cs-intro-grid, .cs-intro-split)) .cs-intro-title {
+    flex: none;
+    font-size: min(var(--cs-intro-title-fs), max(12.5svh, calc(11svh + 13px)));
+  }
+  .cs-intro:has(> .cs-intro-img, > .cs-intro-media, > .cs-intro-mediawrap):not(:has(.cs-intro-grid, .cs-intro-split)) .cs-intro-copy {
+    flex: none;
+    font-size: min(var(--cs-intro-copy-fs), max(2.4svh, calc(1svh + 9.8px)));
+  }
+}
+/* ── SOCIAL INTRO VARIANT (first used by PG&E) ──
+   Same near-black frame, split in two: title + copy left, a vertical
+   9:16 social clip inside a white line phone outline right. Below 900px
+   the phone drops underneath the copy block. */
+.cs-intro-social {
+  /* 6vw: the phone sits at a fixed distance from the title's "social". */
+  display: flex; align-items: center; gap: 6vw;
+  /* The whole gold panel is a 16:9 board; global border-box means the
+     padding lives inside the ratio, so the visible panel is a true 16:9. */
+  aspect-ratio: 16 / 9;
+}
+/* The copy column fits its content instead of stretching, so the phone
+   hugs the title block (one 3vw gap away) rather than pinning to the
+   frame's right edge; the copy cap sits just under the title's width so
+   the column is title-led. */
+.cs-intro-social-copy {
+  flex: 0 1 auto; min-width: 0;
+  /* Title + copy sit low in the panel; the panel's 7vh bottom padding
+     keeps them off the edge. */
+  align-self: flex-end;
+}
+/* Full intro-title scale, so it doesn't read small next to the other
+   sections. Long titles wrap within the copy column (the goldfront look). */
+.cs-intro-social .cs-intro-title {
+  /* No font-size here on purpose: it inherits the shared .cs-intro-title
+     clamp so macro type passes reach PG&E too (a re-declared size here would
+     silently skip them). */
+  margin: 0 0 2vh;
+  max-width: none;
+  /* -4pt tighter than the macro leading, since this title's two lines
+     sit tall even at the shared value. Macro is 0.98em - 2px. */
+  line-height: calc(0.98em - 6px);
+}
+/* Pixel-only cap on purpose: a percentage here (min(92%, ...)) can't
+   resolve during the flex column's intrinsic sizing, so the column would
+   fill all leftover width and the phone would stay right-pinned.
+   Narrow viewports still shrink fine via flex-shrink + min-width:0. */
+.cs-intro-social .cs-intro-copy { max-width: 800px; }
+/* ── SOCIAL ROW ──
+   .cs-social-row wraps every social panel's copy+phone pair (the
+   container keeps its flex/board; the single row child stretches and
+   runs the layout inside). */
+.cs-social-row {
+  display: flex; align-items: center; gap: 6vw;
+  flex: 1 1 auto; min-height: 0;
+}
+/* Seamless only: body copy never runs past 45% of the screen. The
+   quote's cap carries the same ceiling below. */
+#section-seamless .cs-intro-copy { max-width: min(800px, 45vw); }
+/* The phone is an inline SVG (CaseStudy.astro): thin rounded body, camera
+   dot + speaker bar in the top bezel, volume buttons on the left edge. The
+   9:16 video runs nearly edge-to-edge (92.2% of the frame, ~3% air each
+   side), under a deeper top bezel (10.9%) that holds the dot/speaker.
+   Frame width keeps the video at ~21vw (92.2% of a 23vw frame). */
+.phone-frame {
+  flex: 0 0 auto;
+  /* Frame-off variant: the box is the bare 9:16 video, stretched to the
+     16:9 panel's content height. Framed geometry, for restore:
+       width: min(calc(94vh * 1462 / 2713), calc(87vw - 380px));
+       aspect-ratio: 1462 / 2713; align-self: flex-end; */
+  /* Vertically centered at 60% of the panel height: the 16:9 panel is
+     56.25vw tall, so height 33.75vw = 60%, leaving ~20% air above and
+     below (the 5vw/7vh padding asymmetry shifts center by a hair). */
+  align-self: center;
+  /* Framed at 10% air top/bottom: 80% of the 56.25vw panel = 45vw tall,
+     box on the frame art's aspect. */
+  height: 45vw;
+  width: auto;
+  aspect-ratio: 1462 / 2713;
+  /* Nudged right by 25% of its own width (42.75vw * 9/16 = 24.05vw
+     wide -> 6vw). NOTE: the row is a full flex line, so this margin only
+     squeezes the copy column and the phone stays pinned to the content
+     edge; positional nudges must be transforms (see the PG&E translateX
+     below). */
+  margin-left: 6vw;
+  position: relative;
+}
+.phone-art {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  /* Frame on. */
+  display: block; pointer-events: none;
+  /* The frame PNG has its ink baked in (#FFDC8A); no CSS color. */
+  z-index: 2;
+}
+.phone-screen {
+  position: absolute;
+  /* Registration inside the 1462x2713 frame art: 8% side air, top
+     bezel 15.3% (clear of the baked ring + speaker line), bottom 4.8%. */
+  left: 8.447%; top: 15.297%;
+  width: 83.105%;
+  aspect-ratio: 9 / 16;
+  border-radius: 0;   /* square video edges */
+  overflow: hidden;
+  background: #000;   /* behind the player while it boots */
+  z-index: 1;
+}
+.phone-screen video { width: 100%; height: 100%; border: 0; display: block; background: #000; }
+/* The films' Unmute pill, scaled for the phone screen. It must beat the
+   .phone-art overlay (z-index 2) to stay clickable. */
+.phone-screen .sound-toggle { font-size: 15px; z-index: 3; }
+@media (max-width: 900px) {
+  .cs-intro-social { flex-direction: column; align-items: flex-start; gap: 7vh; aspect-ratio: auto; }
+  .cs-social-row { flex-direction: column; align-items: flex-start; gap: 7vh; }
+  .phone-frame { align-self: center; width: min(72vw, 300px); height: auto; }
+}
+
+/* ── MAP: REF BOARD + BEADS (PG&E) ──
+   At rest the panel shows the composed REF art verbatim (its own gold
+   field, contour inks, labels; no CSS recolor). The canvas above it is
+   [MAP BEADS]' drawing surface: additive lights tracing the overlay's
+   linework away from the cursor. The canvas fades as a whole via .is-live
+   so the effect breathes in/out instead of switching. z0-under-content
+   stratum. */
+.cs-mapfx { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.cs-mapfx-ref { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cs-mapfx-beads { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.8s ease; will-change: opacity; }
+.cs-mapfx.is-live .cs-mapfx-beads { opacity: 1; }
+
+/* ── FEATURE CLOSER (first used by Infiniti's NCAA spot) ──
+   The intro's title + copy treatment, but black on the section's light
+   background, followed by a standard film frame. Copy text aligns with
+   the 80vw frame's left edge (10vw). */
+/* The gif-loop block's own 6vh bottom gap is the seam between the
+   loop and the title. */
+.cs-feature { padding-top: 0; }
+.cs-feature-copy { padding: 0 10vw; }
+.cs-feature .cs-intro-title {
+  color: #1a1a18;
+  margin: 0 0 2vh;
+}
+.cs-feature .cs-intro-copy {
+  color: #1a1a18;
+  margin-bottom: 2vh;
+}
+
+.cs-intro-title {
+  font-family: 'Playfair Display', serif; font-weight: 400;
+  letter-spacing: -0.02em;
+  color: #FBFDFB;
+  /* Macro-pass sizing; the clamp itself lives in --cs-intro-title-fs on
+     .cs-intro (single source: the fit-to-screen block min()s it against an
+     svh ceiling). Leading is 2pt tighter than the original 0.98. */
+  font-size: var(--cs-intro-title-fs);
+  line-height: calc(0.98em - 2px);
+  /* Bottom margin binds the title to its copy; top margin binds it to
+     its photo. */
+  margin: 3.5vh 0 2.5vh;
+  max-width: 92%;
+}
+/* ELLERY SWAP: titles switch to Ellery (Adobe Fonts kit mnk4smn,
+   async link in Layout.astro) once the face is really loaded;
+   [ELLERY TITLE GATE] in main.js stamps .ellery-up on <html>. Until then
+   (and if the kit is unreachable) titles run the rule above: Playfair
+   Display 400, self-hosted. To revert: delete this rule + the Layout link
+   + the main.js gate. */
+.ellery-up .cs-intro-title { font-family: ellery, 'Playfair Display', serif; }
+/* '\n' in an intro title does not force a hard break: lines flow inline
+   with a space between them, so titles sit on one line when they fit and
+   wrap naturally when not. */
+.cs-intro-title .line { display: inline; }
+/* ...except the gold-panel social variant: its title shares the row with
+   artwork, so a one-line title overruns the column. Keep the authored
+   stack there (the interleaved join-space collapses at block edges). */
+.cs-intro-social .cs-intro-title .line { display: block; }
+/* Title-inline brand logo (MetLife): one more cascading .word after
+   the last title word; the art's bottom sits on the text baseline (inline
+   replaced-element default = "bottom align" for a no-descender word like
+   "Truck"), sized in em of the title via --title-logo-h so it tracks the
+   clamp. */
+.cs-intro-title .cs-title-logo { margin-left: 0.18em; }
+.cs-intro-title .cs-title-logo img {
+  height: var(--title-logo-h, 0.55em);
+  width: auto;
+  vertical-align: baseline;
+}
+.cs-intro-title .word {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(0.4em) rotate(2deg) skewY(1deg);
+  /* 2x goldfront's original 0.3125s/0.1s, for a slower rise. */
+  animation-duration: 0.625s;
+  animation-delay: calc(0.15s * var(--index, 0));
+  animation-timing-function: cubic-bezier(0, 0.35, 0.11, 0.96);
+  animation-fill-mode: both;
+  animation-iteration-count: 1;
+}
+.cs-intro-title.animated .word { animation-name: introTitleRise; }
+@keyframes introTitleRise {
+  to { transform: translateY(0) rotate(0deg) skewY(0deg); opacity: 1; }
+}
+.cs-intro-copy {
+  font-family: 'Work Sans', sans-serif; font-weight: 300;
+  white-space: pre-line;  /* honor \n line breaks authored in copy strings */
+  /* Macro-pass sizing: 1pt smaller + leading 2pt tighter than a plain
+     clamp(15px, 1.5vw, 24px) / 1.6. The clamp lives in --cs-intro-copy-fs
+     on .cs-intro (single source; see the fit-to-screen svh ceiling). */
+  font-size: var(--cs-intro-copy-fs);
+  line-height: calc(1.6em - 2px);
+  color: #FBFDFB;
+  max-width: min(68%, 900px);
+  /* Fades up after the title cascade completes; --copy-delay is computed
+     per-title in CaseStudy.astro (last word start + rise duration). */
+  opacity: 0;
+  transform: translateY(0.6em);
+  animation-duration: 0.7s;
+  animation-delay: var(--copy-delay, 0.8s);
+  animation-timing-function: cubic-bezier(0, 0.35, 0.11, 0.96);
+  animation-fill-mode: both;
+  animation-iteration-count: 1;
+}
+.cs-intro-title.animated + .cs-intro-copy { animation-name: introCopyRise; }
+/* DoorDash only: the first sentence ("...more than food.") measures 901px
+   at the 24px max font, one pixel over the shared 900px cap, which would
+   kick "food." to line two on wide windows. A touch more room keeps the
+   sentence whole; the authored \n then starts line two at "This rebrand". */
+#section-doordash .cs-intro-copy { max-width: min(72%, 940px); }
+/* DoorDash's intro container on brand red (#FF3008) instead of the shared
+   near-black: photo frame, title and copy all sit on it.
+   The red arrives on scroll: at rest the intro wears the page cream
+   (#EEEDE9), so the strip of it that peeks below the locked hero on tall
+   viewports stays quiet through the lion ritual. [DOORDASH RED FADE] in
+   main.js flips .is-red once the entire intro photo has cleared the fold
+   (the whole billboard reads on cream first), in both directions, so
+   scrolling back restores cream. */
+#section-doordash .cs-intro {
+  background: #EEEDE9;
+  transition: background-color 0.7s ease;
+}
+#section-doordash.is-red .cs-intro { background: #FF3008; }
+/* The red runs past the intro, down to the beach full-bleed photo:
+   film + posters blocks ride the same cream-to-red fade so the whole
+   run swaps as one. */
+#section-doordash .block-video,
+#section-doordash .block-posters {
+  background: #EEEDE9;
+  transition: background-color 0.7s ease;
+}
+#section-doordash.is-red .block-video,
+#section-doordash.is-red .block-posters { background: #FF3008; }
+/* ── INTRO FACT GRID (piloted on DoorDash) ──
+   The goldfront intro re-plated as a ruled case-study header:
+   PROJECT + title left | CLIENT / AGENCY right (vertical rule between,
+   horizontal rule between the two facts), then a full-width rule and
+   OVERVIEW + the section copy, closed by a bottom rule. Every hairline
+   is a border with no color declared, so it rides currentColor: the
+   grid picks up whatever type color the section runs (DoorDash: the
+   intro's #FBFDFB, over the cream-to-red .is-red fade). Title/copy keep
+   .cs-intro-title/.cs-intro-copy untouched (same fonts, sizes,
+   cascade); labels are Work Sans 600 caps, values Work Sans 300 at
+   ~1.3x copy size. */
+.cs-intro-grid {
+  /* Photo-to-grid seam = the title top margin. */
+  margin-top: 3.5vh;
+  display: grid;
+  /* Side column ~38% share, floored so CLIENT/AGENCY never crush on
+     narrow desktop windows; minmax(0,1fr) lets the title cell negotiate
+     rather than blow out the row. */
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 38%);
+  border-top: 1px solid;
+  border-bottom: 1px solid;
+}
+.cs-ig-label {
+  display: block;
+  font-family: 'Work Sans', sans-serif; font-weight: 600;
+  font-size: clamp(10px, 0.55vw + 4px, 13px);
+  letter-spacing: 0.14em; text-transform: uppercase;
+}
+.cs-ig-main { padding: 1.9vw 3vw 2.2vw 0; }
+.cs-ig-side { display: flex; flex-direction: column; border-left: 1px solid; }
+/* flex:1 on both fact cells so the CLIENT/AGENCY divider sits mid-row
+   however tall the title cell runs. */
+.cs-ig-cell { flex: 1 1 0; padding: 1.9vw 0 1.9vw 3vw; }
+.cs-ig-cell + .cs-ig-cell { border-top: 1px solid; }
+.cs-ig-value {
+  font-family: 'Work Sans', sans-serif; font-weight: 300;
+  font-size: calc(var(--cs-intro-copy-fs) * 1.3);
+  line-height: 1.35;
+  margin-top: 0.9vw;
+}
+.cs-ig-overview {
+  grid-column: 1 / -1;
+  border-top: 1px solid;
+  padding: 1.9vw 0 2.4vw;
+}
+/* Title/copy inside the grid: same type, but spacing is the cell's job
+   (the base 3.5vh/2.5vh title margins would fight the padding). The
+   cell is the measure now, so the 92% cap opens up. Beats the base
+   rules on specificity; grid intros are exempt from the fit-to-screen
+   ladder (see the :not clauses in that block). */
+.cs-intro .cs-intro-grid .cs-intro-title { margin: 1.7vw 0 0; max-width: 100%; }
+.cs-intro .cs-intro-grid .cs-intro-copy { margin-top: 1.4vw; }
+/* The copy fade normally keys off title adjacency
+   (.cs-intro-title.animated + .cs-intro-copy); in the grid the two sit
+   in different cells, so it is keyed off the shared grid container. */
+.cs-intro-grid:has(.cs-intro-title.animated) .cs-intro-copy { animation-name: introCopyRise; }
+/* ── AWARDS / METRICS FACT CELLS (grid variation) ──
+   With awards and/or metrics in the data the OVERVIEW row splits like
+   the title row: copy left, labeled fact cells right, the vertical
+   rule running through both rows (both row-2 cells carry the
+   full-width rule as their border-top, so it reads as one continuous
+   line). AWARDS and METRICS share this one treatment; the label is
+   the only difference (metrics highlight numbers: the name is the
+   NUMBER, the detail what it counts). Both present: the cells stack with
+   a hairline between, like CLIENT/AGENCY above. Entries stack with
+   hairlines between; awardsRow/metricsRow lays that cell's entries
+   side by side with vertical hairlines instead. Dormant until a section
+   declares either. */
+.cs-intro-grid:has(.cs-ig-facts) .cs-ig-overview { grid-column: auto; padding-right: 3vw; }
+/* In the split row the cell is the measure (~62% of the grid minus the
+   3vw gutter), so the copy's global 68%/900px cap (a full-width-row
+   macro rule) would double-apply and leave stubby lines; open it up. */
+.cs-intro-grid:has(.cs-ig-facts) .cs-ig-overview .cs-intro-copy { max-width: 100%; }
+/* ── THE SPLIT (intro.sideFilm) ──
+   Title + copy + loops left; the film at the width the grid's
+   CLIENT/AGENCY cell gives it (27.4vw). The copy runs half the grid's
+   overview measure (46.6vw -> 23.3vw). Out of the fit-to-screen ladder,
+   so the title keeps its full size.
+   The title keeps its authored lines (\n, block, like the social
+   variant) so its column is its widest line and the film sits 4vw past
+   it; the title in row 1, the copy in row 2 (rows auto 1fr, so a film
+   taller than both grows row 2, never the gap under the title); the
+   film spans both, its top on the title's ink (--split-cap: the f and l
+   of "Proficient" top out 0.02em into the line box, measured in
+   Chromium at 1280/1512/1920); the demo loops sit below in their own
+   row, side by side, using all the horizontal space. */
+.cs-intro-split {
+  --split-cap: calc(var(--cs-intro-title-fs) * 0.02);
+  margin-top: 3.5vh;
+  display: grid; grid-template-columns: max-content 27.4vw; grid-template-rows: auto auto 1fr; justify-content: start;
+  column-gap: 4vw; align-items: start;
+}
+.cs-intro .cs-intro-split .cs-intro-title { grid-area: 1 / 1; margin-top: 0; max-width: none; }
+.cs-intro .cs-intro-split .cs-intro-copy { grid-area: 2 / 1; }
+.cs-split-film { grid-area: 1 / 2 / -1; }
+/* the button under the copy (row 3; the film's extra height goes there,
+   under it): it rises in with the copy, a beat after */
+.cs-intro-split .cs-cta { grid-area: 3 / 1; margin-top: 3.2vh;
+  opacity: 0; transform: translateY(0.6em);
+  animation: 0.7s cubic-bezier(0, 0.35, 0.11, 0.96) calc(var(--copy-delay, 0.8s) + 0.25s) 1 both; }
+.cs-intro-split:has(.cs-intro-title.animated) .cs-cta { animation-name: introCopyRise; }
+@media (prefers-reduced-motion: reduce) { .cs-intro-split .cs-cta { animation: none; opacity: 1; transform: none; } }
+/* Download button styled after the Mr. Zoo page's: its cyan, its glow
+   breathing at rest, SF Mono; hovered it charges up: the fill heats to a
+   white-hot middle, a sheen sweeps across once, it lifts, its glow blooms
+   wide, the arrow slides out and back in. Sized down a step for the copy
+   beside it. */
+.zoo-btn {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  height: clamp(44px, 3.6vw, 62px); padding: 0 clamp(20px, 2vw, 34px); border-radius: 9.6px;
+  font: 500 clamp(15px, 1.2vw, 20px)/1 ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+  white-space: nowrap; text-decoration: none;
+  background: rgb(0 214 236); color: #07061a;
+  box-shadow: 0 0 10px rgb(0 232 255 / 0.55), 0 0 28px rgb(0 232 255 / 0.3);
+  transition: transform 0.2s cubic-bezier(.3, .7, .2, 1), box-shadow 0.3s;
+  animation: zooBtnGlow 5.5s ease-in-out 2.15s infinite;
+}
+.zoo-btn > span, .zoo-btn > .arr { position: relative; z-index: 2; }
+.zoo-btn .arr { display: inline-block; font-style: normal; margin-left: 2px; }
+.zoo-btn::before {
+  content: ""; position: absolute; inset: 0; z-index: 0; opacity: 0; border-radius: inherit; transition: opacity 0.3s;
+  background: radial-gradient(130% 160% at 50% 50%, rgb(235 254 255) 0%, rgb(120 240 255) 45%, rgb(0 222 245) 100%);
+}
+.zoo-btn::after {
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0;
+  background: linear-gradient(100deg, transparent 38%, rgb(255 255 255 / 0.9) 50%, transparent 62%) 150% 0 / 260% 100% no-repeat;
+}
+.zoo-btn:hover, .zoo-btn:focus-visible {
+  transform: translateY(-2px) scale(1.03); animation: none;
+  box-shadow: 0 0 16px rgb(190 250 255 / 0.95), 0 0 44px rgb(0 232 255 / 0.6), 0 0 90px rgb(0 232 255 / 0.3);
+}
+.zoo-btn:hover::before, .zoo-btn:focus-visible::before { opacity: 1; }
+.zoo-btn:hover::after, .zoo-btn:focus-visible::after { animation: zooBtnSheen 0.75s cubic-bezier(.3, .1, .2, 1); }
+.zoo-btn:hover .arr, .zoo-btn:focus-visible .arr { animation: zooArrLoop 0.5s cubic-bezier(.5, 0, .3, 1); }
+.zoo-btn:active { transform: translateY(0) scale(0.99); }
+.zoo-btn:focus-visible { outline: 2px solid rgb(157 246 255); outline-offset: 3px; }
+@keyframes zooBtnGlow {
+  0%, 62%, 100% { box-shadow: 0 0 10px rgb(0 232 255 / 0.55), 0 0 28px rgb(0 232 255 / 0.3); }
+  70% { box-shadow: 0 0 14px rgb(157 246 255 / 0.85), 0 0 40px rgb(0 232 255 / 0.45); }
+}
+@keyframes zooBtnSheen { 0% { opacity: 1; background-position: 150% 0; } 100% { opacity: 1; background-position: -50% 0; } }
+@keyframes zooArrLoop { 0% { transform: translateX(0); opacity: 1; } 45% { transform: translateX(16px); opacity: 0; }
+  46% { transform: translateX(-16px); opacity: 0; } 100% { transform: translateX(0); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .zoo-btn, .zoo-btn:hover::after, .zoo-btn:hover .arr { animation: none; } }
+.cs-intro-split .cs-intro-title .line { display: block; }
+.cs-intro .cs-intro-split .cs-intro-copy { max-width: max(23.3vw, 300px); }
+/* the copy's '|' desktop breaks set the lines, so the paragraph runs at its longest line's width; phones wrap it */
+.cs-intro .cs-intro-split .cs-intro-copy:has(.desk-br) { max-width: none; width: max-content; }
+.cs-split-film { margin-top: var(--split-cap); }
+.cs-split-film .video-frame { width: 100%; background: #000; }
+/* the demos: one frame across the full content width, the union of
+   their windows (inline aspect), each demo placed in it as its own frame
+   puts it; [DEMO ROTATION] (CaseStudy.astro) slides the one that's done out
+   past the screen's left edge as the next comes in from past its right (the
+   intro clips them). The caption on each uses the Mr. Zoo page's style: its
+   mono, its white, centred on its point, caps trimmed */
+/* (demos at 60% of the column, centred; the slide is a whole screen each
+   way, so it clears the edges at any size) */
+.cs-demos { position: relative; width: 60%; margin: 8vh auto 0; }
+.cs-demo { position: absolute; inset: 0; margin: 0; transform: translateX(100vw);
+  transition: transform 1s cubic-bezier(.7, 0, .25, 1); }
+.cs-demo.is-on { transform: none; }
+.cs-demo.is-out { transform: translateX(-100vw); }
+.cs-demo.no-tr { transition: none; }
+.cs-demo video { position: absolute; display: block; height: auto; background: transparent; }
+.cs-demo-cap {
+  position: absolute; left: var(--cap-x); margin: 0; transform: translateX(-50%); white-space: nowrap;
+  font: 400 clamp(11px, 0.88vw, 16px)/1 ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;   /* (1.45vw on a ~79vw demo, kept in proportion on this 48vw one) */
+  color: #f2f5f9; color: color(display-p3 0.949 0.9608 0.9765); text-box: trim-both cap alphabetic;
+}
+.cs-demo-cap .cap-br { display: none; }   /* (phones stack the words: below) */
+/* the Mr. Zoo page's pixel night behind a whole intro ([ZOO STARS]); the rest on top */
+.cs-intro .cs-stars { position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; image-rendering: pixelated; }
+.cs-intro:has(> .cs-stars) > :not(.cs-stars) { position: relative; z-index: 1; }
+/* the Mr. Zoo page's city at the intro's foot, full-bleed (an embed page
+   that lays itself out at the frame's width: 384 art px across, 200 under
+   700 px). 234 rows tall: from city row 40 to 4 rows under the street's
+   pink rail (frame row 229), where the section ends; the bridge under the
+   street and its reflection stay out */
+.cs-city { width: 100vw; margin: 0 0 0 calc(50% - 50vw); }
+.cs-city iframe { display: block; width: 100%; aspect-ratio: 384 / 234; border: 0; pointer-events: none; }
+/* (pointer-events: none: a thumb dragging across the city would let iOS
+   Safari rubber-band the frame's own page, the city sliding ~20 px inside
+   its box against the page and snapping back. The city is only to look
+   at: touches go straight through to the page) */
+@media (max-width: 699px) { .cs-city iframe { aspect-ratio: 200 / 234; } }
+/* (the city slides up under the demos, which stay on top, until their
+   frame's foot sits just above the skyway train (its roof at city row 171,
+   131 rows into the frame; 127 up leaves ~4 rows of air); rows are 1/384
+   of the width (1/200 on a phone)) */
+.cs-intro:has(> .cs-city) > :is(.cs-demos, .cs-intro-split) { z-index: 2; }
+/* (and the split: on a phone the demos are shorter than the city's lift,
+   so the city's empty top sky rises past them to behind the film's foot;
+   the film stays on top) */
+.cs-demos + .cs-city { margin-top: calc(100vw * -127 / 384); }
+@media (max-width: 699px) { .cs-demos + .cs-city { margin-top: calc(100vw * -127 / 200); } }
+/* ── EMBED FRAME (intro.embed) ──
+   The box is the ordinary .cs-intro-img band; the live page inside is
+   placed by [EMBED FIT] (CaseStudy.astro) and stays hidden till then. */
+.cs-intro .cs-intro-embed { position: relative; overflow: hidden; }
+.cs-intro-embed iframe {
+  position: absolute; left: 0; top: 0; display: block; border: 0;
+  transform-origin: 0 0; opacity: 0; transition: opacity 0.4s;
+}
+.cs-intro-embed iframe.is-fit { opacity: 1; }
+/* (touch screens: the frame takes no touches, the page scrolls straight
+   through it, as the city's does; [EMBED FIT] hands a tap in) */
+@media (hover: none) { .cs-intro-embed iframe { pointer-events: none; } }
+.cs-ig-facts {
+  border-top: 1px solid; border-left: 1px solid;
+  display: flex; flex-direction: column;
+}
+.cs-ig-fact { padding: 1.9vw 0 2.4vw 3vw; }
+.cs-ig-fact + .cs-ig-fact { border-top: 1px solid; }
+.cs-ig-facts-list {
+  list-style: none; margin: 0.9vw 0 0; padding: 0;
+  display: flex; flex-direction: column;
+}
+/* The entry name reuses .cs-ig-value type; the list's own margin owns
+   the label gap, so the value's under-label offset zeroes out here. */
+.cs-ig-facts-list .cs-ig-value { margin-top: 0; }
+.cs-ig-facts-list li { padding: 1.2vw 0; }
+.cs-ig-facts-list li:first-child { padding-top: 0; }
+.cs-ig-facts-list li:last-child { padding-bottom: 0; }
+.cs-ig-facts-list li + li { border-top: 1px solid; }
+.cs-ig-fact-detail {
+  font-family: 'Work Sans', sans-serif; font-weight: 300;
+  font-size: calc(var(--cs-intro-copy-fs) * 0.82);
+  line-height: 1.4;
+  margin-top: 0.25vw;
+}
+/* Entry name + detail share one baseline-aligned line (e.g. "22%  Jump
+   in dental sign-ups"), no stack. Applies to the shared awards/metrics
+   treatment. */
+.cs-ig-facts-list li { display: flex; align-items: baseline; gap: 0.7em; }
+.cs-ig-facts-list li .cs-ig-fact-detail { margin-top: 0; }
+/* Decorative art under a fact cell's entries (metricsArt): the art's
+   cell grows to the facts column's full height and goes flex-column;
+   margin-top auto drops the art to the cell's bottom, and the cell's
+   bottom padding halves (2.4vw -> 1.2vw) so the art sits close to the
+   bottom rule. */
+.cs-ig-fact:has(.cs-ig-fact-art) {
+  flex: 1 1 auto; display: flex; flex-direction: column;
+  padding-bottom: 1.2vw;
+}
+.cs-ig-fact-art {
+  display: block;
+  width: clamp(77px, 7.8vw, 132px);
+  height: auto;
+  margin: auto 0 0;
+}
+.cs-ig-facts-list.is-row { flex-direction: row; }
+.cs-ig-facts-list.is-row li { flex: 1 1 0; padding: 0 1.6vw; }
+.cs-ig-facts-list.is-row li:first-child { padding-left: 0; }
+.cs-ig-facts-list.is-row li:last-child { padding-right: 0; }
+.cs-ig-facts-list.is-row li + li { border-top: 0; border-left: 1px solid; }
+/* ── STACK ARRANGEMENT (PG&E social panel) ── the ruled
+   grid as a single narrow column (the <=768px layout, available at any
+   width): PROJECT+title / CLIENT / AGENCY / OVERVIEW top-to-bottom
+   with full-width rules between. Used where the grid shares a row
+   with other content (the social phone) and holds ~40% of it. After
+   the base rules on purpose: later-in-file wins the ties. */
+/* Narrow desktop windows (real phones get the splash): stack the grid,
+   the vertical rules become horizontal ones (row-arranged awards keep
+   their side-by-side split, since the entries are short). */
+@media (max-width: 768px) {
+  .cs-intro-grid { grid-template-columns: 1fr; }
+  .cs-ig-main { padding: 5vw 0 6vw; }
+  .cs-ig-side { border-left: 0; border-top: 1px solid; }
+  .cs-ig-cell { padding: 5vw 0; }
+  .cs-ig-overview { padding: 5vw 0 7vw; }
+  .cs-intro-grid:has(.cs-ig-facts) .cs-ig-overview { padding-right: 0; }
+  .cs-ig-facts { border-left: 0; }
+  .cs-ig-fact { padding: 5vw 0 7vw; }
+  /* the split stacks: title, copy, the loops (still two up), the film */
+  .cs-intro-split { grid-template-columns: 1fr; row-gap: 6vw; }
+  .cs-intro .cs-intro-split .cs-intro-copy { max-width: 100%; }
+  .cs-intro .cs-intro-split .cs-intro-copy:has(.desk-br) { width: auto; max-width: 100%; }
+  .cs-intro-copy .desk-br { display: none; }
+  .cs-intro .cs-intro-split :is(.cs-intro-title, .cs-intro-copy, .cs-cta), .cs-split-film { grid-area: auto; }
+  .cs-split-film { margin-top: 0; }
+  /* (phones: demos 78% of the column, captions 11 -> 14 px with them) */
+  /* (then 97.5% of the column, ~28 px each side) */
+  .cs-demos { margin-top: 6vw; width: 97.5%; }
+  .cs-demo-cap { font-size: 14px; }
+  /* (phone demo captions stack vertically, "GIF / capture" and "video /
+     encoding": a word a line, centred on the caption's point, the words
+     flush right within it) */
+  .cs-demo-cap { text-align: right; line-height: 1.2; }
+  .cs-demo-cap .cap-br { display: inline; }
+  /* (a caption with a phoneLeft (caseStudies.js) puts its left edge there;
+     GIF capture's sits on the YouTube window's, clear of the Slides one) */
+  .cs-demo-cap.cap-pl { left: var(--cap-pl); transform: none; }
+  /* (the button's 3.2vh of extra air is shared, half above, half below, so
+     it sits mid-way between the paragraph block and the video) */
+  .cs-intro-split .cs-cta { margin: 1.6vh 0; }
+  .cs-intro .cs-intro-grid .cs-intro-title { margin-top: 3vw; }
+  /* a live page is one composition: the whole 16:7 of it, not the
+     phones' 16:10 crop */
+  .cs-intro .cs-intro-img.cs-intro-embed { aspect-ratio: 16 / 7; }
+}
+/* Microsoft: same treatment: pale blue-gray container, dusty-rose
+   title/copy. The fact grid's hairlines/labels/values ride currentColor,
+   and without this they'd inherit .cs-intro's shared near-white, invisible
+   on the pale blue-gray. */
+#section-microsoft .cs-intro { background: #C2CFDB; }
+#section-microsoft .cs-intro-title,
+#section-microsoft .cs-intro-copy,
+#section-microsoft .cs-intro-grid { color: #D34D63; }
+/* The section color continues behind the case film below the intro
+   (.block-video's default is the page's #EEEDE9). */
+#section-microsoft .block-video { background: #C2CFDB; }
+/* Broadway title: an ever-changing rainbow field (after Dan Wilson's
+   "Emoticons: Hovered Rainbow Sheen" pen). The pen's mechanism: a 45 degree
+   oklch spectrum (76% L / 0.12 C, hue stepped 0->360, two full cycles) laid
+   over the light glyphs with mix-blend-mode: multiply, hues perpetually
+   spun by an 8s filter: hue-rotate(2turn) loop. Multiply over the
+   near-black intro container is still near-black, and over the #FBFDFB
+   glyphs it's the full field, so the rainbow lives only in the lettering.
+   Not background-clip: text: Chromium collapses the per-word glyph clip
+   regions to the element origin around the word-cascade's composited
+   transforms (all three words paint stacked at x=0; layout rects stay
+   correct; pure paint corruption that persists after the cascade settles).
+   The overlay never touches glyph painting, so the cascade is safe. */
+#section-broadway .cs-intro-title { position: relative; }
+#section-broadway .cs-intro-title::after {
+  content: '';
+  /* Not inset: 0. The title's negative leading (0.98em - 2px) leaves
+     glyph ink outside the h2 box: Playfair's "y" descender reaches
+     0.124em below (its ball terminal would read white), the "T" serif 0.03em
+     left. Bottom stays <=0.16em = 2svh, under the 2.5vh gap to the
+     copy; the rainbow must not reach it. */
+  position: absolute; inset: -0.06em -0.06em -0.16em;
+  background: linear-gradient(
+    45deg,
+    oklch(76% 0.12 0),
+    oklch(76% 0.12 30),
+    oklch(76% 0.12 60),
+    oklch(76% 0.12 90),
+    oklch(76% 0.12 120),
+    oklch(76% 0.12 150),
+    oklch(76% 0.12 180),
+    oklch(76% 0.12 210),
+    oklch(76% 0.12 240),
+    oklch(76% 0.12 270),
+    oklch(76% 0.12 300),
+    oklch(76% 0.12 330),
+    oklch(76% 0.12 360),
+    oklch(76% 0.12 30),
+    oklch(76% 0.12 60),
+    oklch(76% 0.12 90),
+    oklch(76% 0.12 120),
+    oklch(76% 0.12 150),
+    oklch(76% 0.12 180),
+    oklch(76% 0.12 210),
+    oklch(76% 0.12 240),
+    oklch(76% 0.12 270),
+    oklch(76% 0.12 300),
+    oklch(76% 0.12 330),
+    oklch(76% 0.12 360));
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  animation: bwTitleHue 8000ms infinite linear;
+}
+@keyframes bwTitleHue { 100% { filter: hue-rotate(2turn); } }
+/* Infiniti: peach-cream title/copy, scoped through .cs-intro so the NCAA
+   feature closer (black on light) in the same section keeps its own ink.
+   The fact grid joins the same rule: its hairlines/labels/values ride
+   currentColor, and without this they'd inherit .cs-intro's shared
+   #FBFDFB, near-white on the peach. */
+#section-infinity .cs-intro .cs-intro-title,
+#section-infinity .cs-intro .cs-intro-copy,
+#section-infinity .cs-intro .cs-intro-grid { color: #1a1a18; }
+/* ^ #F8DCCE is used in the backgrounds below, with the type flipped to ink. */
+/* PG&E: brand-gold container, pale-gold title/copy (the phone frame's
+   white ink is set on .phone-art). */
+#section-pge .cs-intro { background: #FDB813; }
+#section-pge .cs-intro-title,
+#section-pge .cs-intro-copy,
+#section-pge .cs-intro-grid { color: #AE760C; color: color(display-p3 0.68235 0.46275 0.04706); }
+/* ^ grid: hairlines/labels ride currentColor. */
+/* Seamless-match polish: bug at 1.8x the shared brandlogo clamp; Ellery's
+   tall line boxes read as huge leading on the stacked two-line title, so
+   0.74em here only; title #FFE3A1 (the 20%-white mix, same as the
+   PHONE_ART_2 ink), copy #FFEAB9 (40%) keeping the copy-lighter
+   hierarchy; title-to-copy gap 3vh (the shared gap is 2vh). */
+#section-pge .cs-intro-brandlogo { height: clamp(58px, 6.12vw, 95px); }
+/* ^ the clamp below in the translate must match. Title-to-copy gap 4vh. */
+#section-pge .cs-intro-title { line-height: 0.74em; margin-bottom: 4vh; }
+/* Frame fill: the REF board's own field color (#F8D877, mode of the
+   art) under the frame art, standing the phone off the map. Insets match
+   the art's measured 8px stroke inset (8/1462 x, 8/2713 y; inset %s
+   resolve per-axis) so no fill peeks outside the stroke; square corners
+   per the art. Sits at z0 under the screen (z1) and frame art (z2). */
+#section-pge .phone-frame::before {
+  content: '';
+  position: absolute;
+  left: 0.547%; right: 0.547%;
+  top: 0.295%; bottom: 0.295%;
+  background: #F8D877;
+  z-index: 0;
+}
+
+/* Map ink: dark rather than light, since white was unreadable on the
+   REF board. One burnt orange for title/copy/grid + the PHONE_ART_4 solid
+   bake: ~4.8:1 on the board's gold field, family with the map's own
+   road-orange, and the beads' warm glow behind dark type raises contrast. */
+/* The design comps are authored in Display P3, so their hexes mean P3;
+   CSS hex is sRGB, which renders every swatch duller than the comps. The
+   color() line is the same number in P3; the hex stays as the
+   narrow-gamut fallback. PHONE_ART_12 gets the P3 ICC embedded. */
+#section-pge .cs-intro-title { color: #AE760C; color: color(display-p3 0.68235 0.46275 0.04706); }
+#section-pge .cs-intro-copy { color: #AE760C; color: color(display-p3 0.68235 0.46275 0.04706); }
+/* Legend-strip fill: the phone frame's field color hugging each line of
+   copy like a highlighter. box-decoration-break: clone gives every wrapped
+   fragment its own side buffer, and the cloned negative start margin
+   keeps each line's text flush with the title while the strip pokes
+   left. Tiny vertical padding = thin gaps between strips, so it
+   reads as lines, not a slab. */
+#section-pge .cs-intro-copy .copy-lines {
+  background: #F8D877;
+  padding: 0.12em 0.45em;
+  margin-left: -0.45em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+/* The title+copy block centers on the phone frame, ignoring the logo:
+   align-self centers the whole column, then the translate lifts it by
+   half the logo's footprint (height + its 3vh margin) so the optical
+   center is the type, not the type+bug. Overrides the shared sit-low
+   flex-end, the same way Seamless re-centers itself. */
+#section-pge .cs-intro-social-copy {
+  align-self: center;
+  transform: translateY(calc((clamp(58px, 6.12vw, 95px) + 3vh) / -2));
+}
+/* Phone shifted 18% of its own width to the left, as a transform because
+   the full flex row pins it to the content edge (margins only squeeze the
+   copy column, see .phone-frame). */
+#section-pge .phone-frame { transform: translateX(-18%); }
+/* Goodyear: the page's own cream as the container, black ink; the film
+   block below is #EEEDE9 by default, so the section reads as one
+   continuous light panel. */
+/* ── GOODYEAR CLOUD DECK ──
+   Watercolor clouds pinned across the whole section, scroll-
+   parallaxed by [CLOUD PARALLAX] in main.js. isolation makes the
+   section a stacking context so z:-1 clouds paint above the page/
+   section background but below every in-flow block; the two
+   front-liners (z:2) ride over the media. Flip rides a var inside
+   transform because the JS rewrites transform every frame. Hidden
+   below the break. ── */
+#section-goodyear { position: relative; isolation: isolate; }
+.cs-clouds { position: absolute; inset: 0; pointer-events: none; }
+/* Three depths (the intro/film blocks paint opaque full-bleed
+   backgrounds, so z:-1 only shows outside them): default back (z1) rides
+   on the flat boards in the margins, --behind (z-1) tucks under the media
+   so only edges peek, and --front (z2) floats over everything. */
+/* top and width come from the vars the template writes rather than from
+   inline properties, so a media query can retune the deck (an inline
+   width/top would outrank every selector). */
+.cs-cloud {
+  left: var(--cleft); top: var(--ctop); width: var(--cw);
+  position: absolute; height: auto; z-index: 1;
+  will-change: transform;
+  transform: scaleX(var(--cflip, 1));
+}
+.cs-cloud--behind { z-index: -1; }
+.cs-cloud--front { z-index: 2; }
+/* Hero photo + big title protection: same z as the back tier but later
+   in the DOM, so they win the tie and clouds crossing them tuck underneath.
+   The PROJECT/OVERVIEW labels and body copy stay unpositioned, so back
+   clouds do cover those (the title-zone cloud covers "PROJECT", ducks under
+   "Goodyear"). */
+#section-goodyear .cs-intro-img { position: relative; z-index: 1; }
+#section-goodyear .cs-intro-title { position: relative; z-index: 1; }
+@media (max-width: 900px) { .cs-clouds { display: none; } }
+
+#section-goodyear .cs-intro { background: #EEEDE9; }
+#section-goodyear .cs-intro-title,
+#section-goodyear .cs-intro-copy,
+#section-goodyear .cs-intro-grid { color: #000; }
+/* AI NATIVE (ALMOST): the site's standard skin: cream ground, black
+   ink, same treatment as Goodyear. */
+#section-doritos .cs-intro { background: #EEEDE9; }
+#section-doritos .cs-intro-title,
+#section-doritos .cs-intro-copy,
+#section-doritos .cs-intro-grid { color: #000; }
+/* the [[...]] highlight = the section's reverse, like Goodyear's pills */
+#section-doritos .cs-intro-copy .copy-hl { background: #000; color: #EEEDE9; }
+/* four stills as Trump's 2x2 grid (same halved 1vw seams) */
+#section-doritos .photo-row { gap: 1vw; flex-wrap: wrap; }
+#section-doritos .photo-row img { flex: 0 0 calc((100% - 1vw) / 2); }
+/* One-line title: "Ai Native (almost)" runs 3-4% past the grid cell
+   at every desktop width (natural/cell 0.96-0.975, Ellery, 1280-1920),
+   which would drop "(almost)" alone onto line two. -7% on this section's
+   title only gives one line with 2.5-4.5% headroom in Ellery (checked in
+   Chromium + WebKit, 1280-2560); the Playfair fallback (pre-kit / kit
+   unreachable) is wider and still wraps, as every title does in that
+   window. The 41px phone floor is kept by the max(). */
+#section-doritos .cs-intro-title { font-size: max(41px, calc(var(--cs-intro-title-fs) * 0.93)); }
+/* Mr. Zoo, Proficient in Artificial Intelligence: the section on the
+   hero's deep space (#07061A, the Mr. Zoo page's sky), white ink like the
+   app's header, the highlight pill in the headline's cyan. */
+#section-zoo .cs-intro { background: #07061A; padding-bottom: 0; overflow-x: clip; }   /* (the city closes it; the demos slide off its sides) */
+#section-zoo .cs-intro-title,
+#section-zoo .cs-intro-copy,
+#section-zoo .cs-intro-grid { color: #F2F5F9; }
+#section-zoo .cs-intro-copy .copy-hl { background: rgb(0 214 236); color: #07061A; }
+/* ^ grid: hairlines/labels ride currentColor. */
+/* Goodyear's stat pills: the section's reverse — black fill, cream text. */
+#section-goodyear .cs-intro-copy .copy-hl { background: #000; color: #EEEDE9; }
+/* ── METLIFE: white world. The whole section flips to gallery white; the
+   section-level background carries the film + photo-row blocks too
+   (html/body are #EEEDE9). Ink is MetLife brand blue #0090DA (a DISPLAY
+   P3 value, sRGB fallback first); title/copy/grid all ride it,
+   hairlines/labels via currentColor. The lockup img itself stays black
+   (brand art). ── */
+#section-metlife { background: #FFF; }
+#section-metlife .cs-intro { background: #FFF; }
+/* The film + photo-row blocks carry their own default #EEEDE9 (base
+   .block-video/.block-photos), which would paint cream bands over the
+   white world, so flip them to the section's white. */
+#section-metlife .block-video,
+#section-metlife .block-photos { background: #FFF; }
+#section-metlife .cs-intro-title,
+#section-metlife .cs-intro-copy,
+#section-metlife .cs-intro-grid { color: #0090DA; color: color(display-p3 0 0.56471 0.85490); }
+/* Title lockup 30% smaller than the mechanism's 0.55em default. */
+#section-metlife .cs-intro-title { --title-logo-h: 0.385em; }
+/* Film-to-photo-row seam: both blocks pad a full --block-gap, which
+   would stack to 12vh. Drop the pair's top padding so the seam is the film
+   block's own 6vh, the standard rhythm (same cure as .cs-intro +
+   .block-video). Bottom padding (before Info) stays full. */
+#section-metlife .block-video + .block-photos { padding-top: 0; }
+/* ── THE TRUMP MACHINE: the intro drops the near-black frame for the
+   page's own #EEEDE9 ground, inked in the machine's marquee gold, #B8860B
+   as DISPLAY P3 (sRGB fallback first). Title/copy/grid ride one ink; the
+   grid's hairlines/labels follow via currentColor. The film block already
+   defaults to #EEEDE9. ── */
+#section-trump .cs-intro { background: #EEEDE9; }
+#section-trump .cs-intro-title,
+#section-trump .cs-intro-copy,
+#section-trump .cs-intro-grid { color: #B8860B; color: color(display-p3 0.72157 0.52549 0.04314); }
+/* Trump's stat pill: the section's reverse, gold fill, paper text. */
+#section-trump .cs-intro-copy .copy-hl { background: #B8860B; background: color(display-p3 0.72157 0.52549 0.04314); color: #EEEDE9; }
+/* ── RANDOM BROADCAST SPOT: the 'feature' block standalone on its own
+   near-black slab, #06080F ground, #F8F9FB ink (near-neutrals, no P3 pair
+   needed), with double the standard vertical air above the title and
+   below the film (2x --block-gap vs the usual 1x). The base feature
+   padding-top is 0 (built as a closer that hugs the block above inside a
+   section), and .block-video's default #EEEDE9 must flip to the slab
+   color. The empty copy p's phantom margin drops. ── */
+#section-bookclub { background: #06080F; }
+#section-bookclub .cs-feature { padding-top: calc(var(--block-gap) * 2); }
+/* Per-spot credits: same font and weight as the hint subline (no bold,
+   no tracking, just the white step-up) and never wrapped: the whole hint
+   line is nowrap, so hint + credits are one unbreakable row. Below the
+   target widths a long credit (the MCTV Odenkirk line) clips off the
+   right edge rather than dropping. Swapped with each deal by
+   [SPOT ROTATION]. */
+#section-bookclub .cs-feature .cs-intro-copy { white-space: nowrap; }
+#section-bookclub .spot-credits {
+  margin-left: 2.2em;
+  color: #fff;
+}
+#section-bookclub .spot-credits-sep {
+  display: inline-block;
+  margin: 0 1.1em;
+  opacity: 0.55;
+}
+/* [SLOT TITLE]: the title is the section's re-roll control: an
+   in-place letter scramble (no split, no 3D, no fade: hard letterform
+   cuts). Letters swap inside fixed-width cells (width frozen by JS for
+   the roll so the line never jitters); the wave starts and commits left
+   to right, all driven from main.js. */
+#section-bookclub .cs-intro-title { cursor: pointer; user-select: none; }
+/* The title is focusable (tabindex, role=button); the browser's
+   default focus ring would flash up on right-clicks / window refocus.
+   :focus-visible keeps a ring for keyboard users only, in the section's
+   ink. */
+#section-bookclub .cs-intro-title:focus { outline: none; }
+#section-bookclub .cs-intro-title:focus-visible { outline: 2px solid #F8F9FB; outline-offset: 8px; }
+#section-bookclub .sf-cell { display: inline-block; text-align: center; }
+/* [WARP TITLE]: hover liquid-glass pass: the canvas overlays the h2
+   (padded 0.25em so displaced pixels never clip) and the real ink
+   goes transparent underneath; layout, cells and the click target
+   never move. pointer-events: none keeps the recast click on the h2. */
+#section-bookclub .cs-intro-title { position: relative; }
+/* No opacity transition: the canvas/text swap is atomic in both
+   directions, and only happens when the canvas holds an
+   undistorted, pixel-aligned raster of the same glyphs (drawn before
+   the class flips on hover-in; eased back to zero distortion before
+   the class drops on hover-out). A fade would double-print the text
+   and flash. */
+#section-bookclub .warp-canvas {
+  position: absolute; inset: -0.25em;
+  width: calc(100% + 0.5em); height: calc(100% + 0.5em);
+  pointer-events: none; opacity: 0;
+}
+/* Outranks the section ink rule (#section-bookclub .cs-feature
+   .cs-intro-title): same ID but one more class. */
+#section-bookclub .cs-feature .cs-intro-title.is-warping { color: transparent; }
+#section-bookclub .cs-intro-title.is-warping .warp-canvas { opacity: 1; }
+#section-bookclub .cs-feature .cs-intro-title,
+#section-bookclub .cs-feature .cs-intro-copy { color: #F8F9FB; }
+/* Recast hint hugs the title: margin zeroed, so the title line box's
+   own descender air is all that separates them. */
+#section-bookclub .cs-feature .cs-intro-title { margin-bottom: 0; }
+#section-bookclub .block-video { background: #06080F; padding-bottom: calc(var(--block-gap) * 2); }
+/* Fire sprite in the titleLogo slot: 1.15em tall = 0.36 of the
+   "Machine" width, and translateY(100%) hangs the whole body below the
+   baseline: its top rides the title's baseline and the grid's hairline
+   crosses behind its torso (the transformed img stacks above the later
+   cell's border-top, so it paints over the line). The translate rides the
+   img, not the .word span, so the cascade/pop transform on the span is
+   untouched. */
+/* THE LION replaces the fire sprite in this slot. Its square frame
+   carries more air above it (ink 21-94% of the frame against the fire's
+   2-94%), so the square is drawn bigger and hung less: 1.45em at
+   translateY(74.3%), margin -0.12em, lands its visible top 0.07em over the
+   baseline and its feet 0.99em under it, both exactly where the fire
+   sprite's were. The fire sprite's own numbers: 1.15em, translateY(92%),
+   margin-left 0.05em. */
+#section-trump .cs-intro-title { --title-logo-h: 1.45em; }
+/* The sprite must not inflate the title's line box (a 1.15em inline
+   image in the last line would push "Machine" away from "The Trump"): the
+   .word slot collapses to a 0-height, sprite-wide box riding the baseline,
+   and the img hangs from it absolutely, out of line-box math. The canvas
+   is square, so width = --title-logo-h. */
+#section-trump .cs-intro-title .cs-title-logo img,
+#section-trump .cs-intro-title .cs-title-logo video {
+  position: absolute; left: 0; bottom: 0;
+  /* (a video's box is 300x150 until its metadata lands: square it now) */
+  width: var(--title-logo-h); height: var(--title-logo-h);
+  transform: translateY(74.3%);
+}
+/* POP instead of the cascade rise: the sprite's .word slot swaps
+   introTitleRise for a scale-up with overshoot, keeping the inherited
+   per-word stagger delay so it lands right after "Machine". Origin 0.5em
+   below the baseline = its visual belly (the 0-height span's y=0 is the
+   baseline). */
+#section-trump .cs-intro-title .cs-title-logo {
+  margin-left: -0.12em;
+  position: relative;
+  width: var(--title-logo-h); height: 0;
+  transform: scale(0.2);
+  transform-origin: 50% 0.5em;
+  animation-duration: 0.3s;
+  animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+#section-trump .cs-intro-title.animated .cs-title-logo { animation-name: trumpFirePop; }
+@keyframes trumpFirePop { to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  #section-trump .cs-intro-title .cs-title-logo { animation: none; opacity: 1; transform: none; }
+}
+/* Two rows of two + full-bleed tail (the Goodyear shape at its 2-up
+   cell scale): the one photoRow of 4 wraps into a 2x2 grid, each cell
+   exactly half the 80vw minus the gap, so flex-grow never stretches a row
+   of two into a row of one-plus-stub. 1vw gaps on both axes via the
+   wrapped flex gap; film-to-row and row-to-full-bleed seams are 3vh+3vh
+   rather than two stacked 6vh pads. */
+#section-trump .block-video { padding-bottom: calc(var(--block-gap) / 2); }
+#section-trump .block-photos { padding: calc(var(--block-gap) / 2) 0; }
+#section-trump .photo-row { gap: 1vw; flex-wrap: wrap; }
+#section-trump .photo-row img { flex: 0 0 calc((100% - 1vw) / 2); }
+/* ── THE DEEP (after MetLife): the whale + squid engraving marks the
+   visitor's depth. Geometry: 16:9 canvas at viewport scale, 21vw off the
+   left edge (the fluke crops mid-ink), no vertical shift. Ground = the
+   preceding section's color (MetLife's gallery white; re-match if the
+   section above changes), with a long empty descent above the beast and
+   open water below (20vw / 10vw pads + the art's own ~6vw/~4vw air). The
+   transform belongs to [WHALE DEPTH]'s scroll drift; don't hang layout
+   on it. ── */
+#section-whale { background: #FFF; overflow: hidden; padding-top: 20vw; padding-bottom: 10vw; position: relative; }
+#section-whale .whale-art {
+  display: block; width: 100vw; height: auto;
+  margin-left: -21vw;
+  will-change: transform;
+}
+/* The "The End" copperplate: big, 115vw, so the T and d terminal
+   flourishes bleed off both edges (8vw left / 7vw right), with the he/nd
+   baseline sitting exactly on the section floor; everything below it (the
+   T and E under-swashes) is cropped by the section's overflow. Geometry
+   from the art's pixels: art ratio h=w*0.36204, baseline at 76.07% of the
+   art's height, so below-baseline = w*0.08664; at 115vw that's 9.96vw,
+   hung outside via the negative bottom. Sits under the whale (DOM-first;
+   the whale's transform lifts it) so the beast's ink covers the crossing
+   swashes. */
+#section-whale .the-end {
+  position: absolute; left: -8vw; bottom: -9.96vw;
+  width: 115vw; max-width: none; height: auto;
+}
+/* Amazon: steel-blue container, coral title/copy. */
+#section-amazon .cs-intro { background: #6CBE8E; }
+#section-amazon .cs-intro-title,
+#section-amazon .cs-intro-copy,
+#section-amazon .cs-intro-grid { color: #EFE2D0; }
+/* ^ grid: hairlines/labels ride currentColor. */
+#section-amazon .block-video { background: #6CBE8E; }
+/* Amazon's intro loop shows full height (no 21/9 crop): contain fits the
+   16:9 animation to the band's height and the leftover side panels are
+   painted the animation's own background (pure white, sampled from the
+   decoded frames across the loop), so the art just floats wider. */
+#section-amazon .cs-intro-img { object-fit: contain; background: #FFF; }
+@keyframes introCopyRise {
+  to { opacity: 1; transform: translateY(0); }
+}
+/* ── FLIPPED INTRO (first used by Microsoft) ──
+   Title + copy on top, framed media below: the mirror of the
+   image-first layout. The title sits directly in the 5vw frame (no 7vh
+   image gap above), and the media takes the 7vh separation instead. */
+.cs-intro--media-below .cs-intro-title { margin: 0 0 5vh; }
+.cs-intro--media-below .cs-intro-media,
+.cs-intro--media-below .cs-intro-img { margin-top: 7vh; }
+/* Poster-to-player frame: a 16:9 media box (the film's aspect; the wide
+   21/9 crop would letterbox the film) holding the case film with
+   the section photo layered on top; [data-intro-media] in main.js adds
+   .is-live once the frame is on screen and the film is playing, fading
+   the photo out. The photo never intercepts clicks (controls + Unmute
+   pill stay usable beneath/above it). */
+.cs-intro-media {
+  position: relative; width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #111;
+  overflow: hidden;
+}
+.cs-intro-media .case-video {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  border: 0; display: block;
+  /* 16:9 source in a 16:9 box — cover just absorbs subpixel rounding. */
+  object-fit: cover;
+}
+.cs-intro-media .cs-intro-media-poster {
+  position: absolute; inset: 0; height: 100%; z-index: 2;
+  aspect-ratio: auto; max-height: none;  /* neutralize the 21/9 crop rules */
+  object-fit: cover;
+  pointer-events: none;
+  transition: opacity 0.8s ease;
+}
+.cs-intro-media.is-live .cs-intro-media-poster { opacity: 0; }
+.cs-intro-media .sound-toggle { z-index: 3; }
+@media (prefers-reduced-motion: reduce) {
+  .cs-intro-title .word { animation: none; opacity: 1; transform: none; }
+  .cs-intro-copy { animation: none; opacity: 1; transform: none; }
+  /* rainbow field freezes but stays a rainbow */
+  #section-broadway .cs-intro-title::after { animation: none; }
+}
+
+/* (no ticker band sits above DoorDash, so no negative margin tucks under
+   it to fill a tilt wedge) */
+#section-doordash {
+  position: relative; z-index: 1;
+}
+.cs-cover img.bg {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: var(--cs-bg-pos, 50% 50%); display: block;
+}
+/* .cs-content stacks the logo and copy in normal document flow (instead
+   of two independently-positioned absolute blocks) so the copy can never
+   overlap or ride above the logo, regardless of viewport size. */
+.cs-content {
+  position: absolute; z-index: 3;
+  /* Left edge aligned with the 80vw section videos ((100% - 80vw)/2, same
+     clientWidth-based centering as .block-video); a smaller inset would crowd
+     the top-left hamburger nav. */
+  left: calc((100% - 80vw) / 2);
+  /* 48% of the viewport normally, but hard-capped at 800px so the copy's line
+     length stops growing on wide monitors (past ~1667px 48% would exceed the
+     cap). At the 20px copy size that's ~80 characters/line; without the cap a
+     2560px screen gave ~130-char lines. Laptops (<1667px) are unaffected. */
+  max-width: min(48%, 800px);
+  top: var(--cs-content-top, auto); bottom: var(--cs-content-bottom, auto);
+  display: flex; flex-direction: column; gap: 3vh;
+}
+.cs-logo {
+  display: flex; align-items: center; gap: var(--cs-logo-gap, 6px);
+}
+.cs-logo .mark {
+  width: var(--cs-mark-w, 34px); height: var(--cs-mark-h, 34px); display: block;
+  border-radius: var(--cs-logo-radius, 0);
+}
+.cs-logo .wordmark {
+  color: #fff; font-family: 'Figtree', sans-serif; font-weight: 600;
+  font-size: 28px; letter-spacing: -0.01em;
+}
+.cs-copy p {
+  font-family: 'Figtree', sans-serif; font-weight: 500;
+  font-size: clamp(13px, 1.4vw, 20px); line-height: 1.5; color: #fff;
+}
+.cs-copy .hl {
+  background: var(--cs-hl-bg, #000); color: #fff;
+  box-decoration-break: clone; -webkit-box-decoration-break: clone;
+  padding: 0.1em 0.28em; line-height: 1.6;
+}
+/* Broadway cover — same .cs-cover layout, but the background is the gold "B"
+   burst video (gif-style) instead of a still image. The video's 1080×1080
+   black field matches the cover's black background, so it's pinned flush right
+   (contain, right-anchored) and blends in, leaving the black left half for the
+   copy. Per brand: copy text is black on a white highlight fill. */
+.cs-cover-broadway {
+  background: #000;
+  /* Crop the tall black bands around the B so it doesn't float in a big black
+     field. The gold B glyph is ~60vh tall inside the 82vh video square (which
+     bakes in ~13% empty margin each side). The B is bottom-anchored (see the
+     video rule), so the bottom gap holds at ~6vh and this height sets the TOP
+     gap: 78vh leaves ~11vh above the B (double the bottom) and ~6vh below.
+     overflow:hidden (inherited from .cs-cover) crops the square's empty
+     margin; the B itself, being shorter than the box, is never clipped. */
+  height: 78vh;
+}
+/* B pinned to the left and anchored to the box bottom (not centered) so the
+   black gap below the glyph stays fixed regardless of the cover height; the
+   height then controls only the black space above the B. bottom:-5vh keeps the
+   82vh square's bottom the same distance below the box edge that centring gave
+   at the tuned height. */
+.cs-cover-broadway video.bg-video {
+  position: absolute; left: 0; bottom: -5vh; top: auto;
+  height: 82vh; width: auto; object-fit: contain; display: block;
+}
+/* Copy block is anchored from the RIGHT (fixed right margin) and its left
+   edge is pinned just past the visible gold B. The B is a square sized by
+   height (82vh wide), and the gold glyph fills to 0.798 of that square, so its
+   right edge sits at 0.798 * 82vh ≈ 65.4vh from the left. As the viewport
+   narrows the right stays put while the left holds at the B, so the block's
+   width simply compresses instead of colliding with the B. On WIDE screens the
+   800px cap kicks in: the block stops at 800px (matching the case-study copy
+   cap) and, being over-constrained, stays anchored to its left edge past the
+   B rather than stretching all the way to right:8%. */
+.cs-cover-broadway .cs-content {
+  left: calc(65.4vh + 63px); right: 8%; top: 50%; bottom: auto;
+  transform: translateY(-50%);
+  max-width: 800px; gap: 4vh;
+}
+.cs-cover-broadway .broadway-cover-logo {
+  width: 240px; max-width: 60%; height: auto; display: block;
+}
+.cs-cover-broadway .cs-copy p { color: #fff; }
+.cs-cover-broadway .cs-copy .hl {
+  background: #D01050; color: #fff;
+}
+/* Full-bleed looping brand video, used as an optional extra block within
+   a case study (currently only DoorDash). */
+.cs-loop-video {
+  position: relative; width: 100%;
+  /* The box takes the loop's own 16:9: full-bleed width, natural height,
+     zero crop. (A fixed 100vh height with a cover crop would, on 16:10
+     laptops, fill the height of the wider 16:9 loop and crop ~10% off the
+     sides, bleeding DoorDash's "when" type off the edge.) */
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  z-index: 2; background: #000;
+}
+.cs-loop-video video.bg {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; display: block;
+}
+/* The gif-video block reuses .block-video / .video-frame for its 80vw
+   centered 16:9 geometry; the <video> fills the (already 16:9) frame.
+   pointer-events off so it behaves like a non-interactive gif. */
+.video-frame .cs-gif-video {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; display: block; pointer-events: none;
+}
+/* When a perched sticker overhangs the top edge, don't clip its head. The
+   video crops itself via object-fit:cover, so it never spills regardless. */
+/* CaseStudy.astro stamps `.has-perch` on the block directly rather than
+   relying on `.cs-loop-video:has(.cs-perch)`: :has() is unsupported in
+   Firefox < 121 (incl. ESR 115), which would clip the perch monster's
+   overhanging head. This way the overflow rule works in every engine. */
+.cs-loop-video.has-perch { overflow: visible; }
+/* Monster "parked" on the loop video's top edge. The PNG's black horizontal
+   perch-line sits 41.6% down the image (measured from the asset), so the
+   image's top is pinned to the video's top edge and slid up by exactly that
+   fraction of its own height, keeping the black line glued to the edge at
+   every viewport width and scrolling with the section (it never drifts off
+   its perch). */
+.cs-perch {
+  position: absolute; top: 0; left: 3vw; z-index: 5;
+  width: 24vw; height: auto;
+  transform: translateY(-41.6%);
+  pointer-events: none; -webkit-user-select: none; user-select: none;
+}
+.block-video {
+  width: 100%; background: #EEEDE9;
+  display: flex; justify-content: center; padding: var(--block-gap) 0;
+}
+/* First film after an intro sits closer: the copy-to-film seam would
+   read big at 3vh intro pad + 6vh block pad, so halve the block's top and
+   the seam totals ~6vh, matching the block rhythm. */
+.cs-intro + .block-video { padding-top: calc(var(--block-gap) / 2); }
+.video-frame {
+  width: 80vw; aspect-ratio: 16 / 9; position: relative;
+  overflow: hidden; background: #111;
+}
+.video-frame video.case-video {
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%); width: 100%; height: 100%; border: 0;
+  /* <video> defaults to object-fit: contain — an off-16:9 source would
+     letterbox against the frame's #111, same as the old embeds. */
+}
+/* ── FILM HUD (replaces native <video controls>) ──
+   The engines' own bars can't be cleaned cross-browser (only Chromium
+   exposes its panel to CSS; Safari's tree is closed, Firefox paints an
+   opaque strip), so the films carry one bar built in main.js [FILM HUD]:
+   play/pause, mono time, hairline scrubber, mute, fullscreen. No
+   backdrop and no shadow: flat. Restore
+   filter: drop-shadow(0 1px 2px rgba(0,0,0,.55)) on the bar if pale footage
+   ever eats the glyphs. */
+.film-hud {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  display: flex; align-items: center; gap: 14px;
+  padding: 12px 16px 10px;
+  color: #fff;
+  opacity: 0; transition: opacity 0.22s ease;
+  z-index: 2;
+}
+.video-frame:hover .film-hud, .cs-intro-media:hover .film-hud,
+.phone-screen:hover .film-hud,
+.film-hud:focus-within, .film-hud.is-scrubbing { opacity: 1; }
+@media (hover: none) { .film-hud { opacity: 1; } }
+.hud-btn {
+  display: grid; place-items: center;
+  width: 22px; height: 22px; padding: 0; border: 0;
+  background: none; color: inherit; cursor: pointer; flex: none;
+}
+.hud-btn svg { width: 14px; height: 14px; fill: currentColor; display: block; }
+.hud-btn:focus-visible, .hud-scrub:focus-visible {
+  outline: 1px solid rgba(255, 255, 255, 0.8); outline-offset: 2px;
+}
+.hud-time {
+  font-family: 'Share Tech Mono', 'Courier New', ui-monospace, monospace;
+  font-size: 13px; letter-spacing: 0.06em; line-height: 1;
+  white-space: nowrap; user-select: none; -webkit-user-select: none;
+}
+/* The 9:16 phone screen is too narrow for the readout — bar stays,
+   numbers go. */
+.phone-screen .hud-time { display: none; }
+.hud-scrub {
+  position: relative; flex: 1; height: 18px;
+  cursor: pointer; touch-action: none;
+  /* (a size container: the played part's colour band is sized to the
+     WHOLE bar in cqw, so it is uncovered, never squeezed) */
+  container-type: inline-size;
+}
+.hud-scrub::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 50%;
+  height: 2px; margin-top: -1px; background: rgba(255, 255, 255, 0.35);
+}
+/* Watched = grainy wash. The played part is a band cut from an
+   iridescent grain wash (blue, teal, magenta, coral, orange, yellow, cream,
+   mint, its own grain smoothed out) laid across the whole bar (100cqw of
+   .hud-scrub) and uncovered as the film plays; fresh grain sparkles over
+   it: a mid-grey gaussian tile (SCRUB_GRAIN_, sigma 19 = the source's
+   grain) under mix-blend-mode overlay, jumping to a new offset 24 times a
+   second while the bar shows. Track, playhead and thickness are
+   unchanged.
+   
+   Earlier alternative, kept for reference: watched = rainbow. The played
+   portion is six equal hard-edged bands that stretch with progress rather
+   than a fixed full-width rainbow that gets uncovered: purple always meets
+   the knob, at any position. Because the gradient rides .hud-fill and JS
+   already sets that element's width, this needs no JS at all. The colours
+   carry no ICC profile, so plain sRGB hex reproduces them; if the bands
+   ever read duller than the comp, repeat each stop as color(display-p3 ...)
+   after the hex (the pattern used on the PG&E and MetLife inks). */
+.hud-fill {
+  position: absolute; left: 0; top: 50%; height: 2px; margin-top: -1px;
+  width: 0;
+  background: url(/assets/SCRUB_WASH_.png) left center / 100cqw 100% no-repeat;
+}
+.hud-fill::before {
+  content: ""; position: absolute; inset: 0;
+  background: url(/assets/SCRUB_GRAIN_.png) 0 0 / 64px 64px;   /* (128px tile: one grain per device pixel on 2x) */
+  mix-blend-mode: overlay;
+  animation: hudGrain 0.333s steps(1, end) infinite paused;
+}
+/* new grain every 1/24 s, only while the bar is showing */
+.video-frame:hover .hud-fill::before, .cs-intro-media:hover .hud-fill::before,
+.phone-screen:hover .hud-fill::before,
+.film-hud:focus-within .hud-fill::before, .film-hud.is-scrubbing .hud-fill::before { animation-play-state: running; }
+@media (hover: none) { .hud-fill::before { animation-play-state: running; } }
+@media (prefers-reduced-motion: reduce) { .hud-fill::before { animation: none; } }
+@keyframes hudGrain {
+  0%     { background-position: 0 0; }
+  12.5%  { background-position: -23px 11px; }
+  25%    { background-position: 17px -29px; }
+  37.5%  { background-position: -41px -7px; }
+  50%    { background-position: 9px 37px; }
+  62.5%  { background-position: 31px 19px; }
+  75%    { background-position: -13px -43px; }
+  87.5%  { background-position: 47px -17px; }
+}
+/* The playhead rides the fill's right edge: no JS, no second element to
+   keep in step with the bar (derive the position, don't synchronise it).
+   Cream disc + dark ring, which reads on both pale and dark footage; the
+   ~11% ring-to-diameter lands at 1.5px here. Flat, no shadow. */
+.hud-fill::after {
+  content: ""; position: absolute; right: 0; top: 50%;
+  width: 12px; height: 12px; box-sizing: border-box;
+  transform: translate(50%, -50%);
+  border-radius: 50%;
+  background: #F5ECDC; border: 1.5px solid #1E1D1C;
+}
+.hud-scrub:hover::before, .film-hud.is-scrubbing .hud-scrub::before {
+  height: 4px; margin-top: -2px;
+}
+.hud-scrub:hover .hud-fill, .film-hud.is-scrubbing .hud-fill {
+  height: 4px; margin-top: -2px;
+}
+/* Knob grows with the bar, keeping its proportion. */
+.hud-scrub:hover .hud-fill::after, .film-hud.is-scrubbing .hud-fill::after {
+  width: 14px; height: 14px;
+}
+/* Custom sound toggle, dead-centre of the film. Styled to match Vimeo's own
+   autoplay "Unmute" button — a text-only dark pill in Vimeo's system sans
+   that turns Vimeo-blue on hover — but sized 20% larger. JS toggles .is-on
+   when audio is live (label swaps to "Mute"). */
+.sound-toggle {
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex; align-items: center; justify-content: center;
+  /* Square corners, the same square-edge spec the phone screen runs. */
+  padding: 0.6em 1em; border: 0; border-radius: 0; cursor: pointer;
+  color: #fff; background: #000;
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-size: 20.4px; font-weight: 400; line-height: 1;
+  white-space: nowrap;
+  transition: background 0.15s ease;
+  z-index: 2;
+}
+.sound-toggle:hover { background: #FF1F8F; }
+/* Once the film is unmuted the button disappears; it reappears if the film is
+   muted again (e.g. because another film was unmuted). */
+.sound-toggle.is-on { display: none; }
+/* Static image block (e.g. a poster collage gif), sized to match
+   .video-frame's width so it lines up with the case film above/below it. */
+.block-posters {
+  width: 100%; background: #EEEDE9;
+  display: flex; justify-content: center; padding: var(--block-gap) 0;
+}
+.posters-gif {
+  width: 80vw; display: block;
+  /* [CLS] source is 1200x650: reserve the box before metadata (a
+     bare <video> sits at the UA's 300x150 until then, and the jump
+     to real height is a layout shift; same fix on the
+     other in-flow loops below). */
+  aspect-ratio: 1200 / 650;
+}
+/* Full-bleed static image block (e.g. phone-screen mocks), same vertical
+   rhythm as .block-posters but edge-to-edge horizontally. */
+.block-phones {
+  width: 100%; background: #EEEDE9; padding: var(--block-gap) 0;
+}
+.phones-img {
+  width: 100%; display: block;
+}
+/* Broadway section — three side-by-side columns, each a copy of the same
+   crossfading movie, staggered by main.js so they're out of phase. Each
+   column shows the full tall page scaled to fit its width. */
+.block-broadway {
+  width: 100%; background: #000;
+  /* 80vw total: 3 x 25.7vw + 2 x 1.45vw gaps. */
+  display: grid; grid-template-columns: repeat(3, 25.7vw);
+  justify-content: center;              /* leftover width becomes even side margins */
+  gap: 1.45vw; padding: var(--block-gap) 1.5vw; box-sizing: border-box;
+  align-items: start;
+}
+.broadway-col {
+  width: 100%; overflow: hidden; background: #000;
+  /* Start hidden and slightly lowered; a scroll trigger adds .is-visible to
+     the grid, fading each column in. Columns are staggered via transition-delay
+     in the order right, left, middle (see nth-child rules below). */
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+.block-broadway.is-visible .broadway-col {
+  opacity: 1;
+  transform: none;
+}
+.block-broadway .broadway-col:nth-child(3) { transition-delay: 0s;    } /* right first */
+.block-broadway .broadway-col:nth-child(1) { transition-delay: 0.22s; } /* then left */
+.block-broadway .broadway-col:nth-child(2) { transition-delay: 0.44s; } /* then middle */
+.broadway-video {
+  width: 100%; height: auto; display: block;
+  aspect-ratio: 720 / 1968;   /* [CLS] the tall column loops' source */
+}
+/* The "B" grid loop: a single composite video centered below the Broadway
+   columns, sized to match the Broadway span (~91vw). Background matches the
+   #000 in the video so the padding blends seamlessly. Owns the seam below
+   the film carousel with its own top padding (the carousel's sticky stage
+   ends flush at the film's last pinned position). */
+.block-broadway-b {
+  width: 100%; background: #000;
+  display: flex; justify-content: center;
+  padding: var(--block-gap) 0; box-sizing: border-box;
+}
+.broadway-b-video {
+  width: 91vw; height: auto; display: block;
+  aspect-ratio: 1920 / 960;   /* [CLS] reserve before metadata */
+}
+/* Scroll-locked film carousel — the interstitial case films between the
+   Broadway columns and the "B" grid. Same sticky-scrolljack pattern as the
+   crowd scrollytelling below: a taller-than-viewport spacer with a sticky
+   100vh stage pinned inside it. main.js ([data-film-scrolly]) maps scroll
+   progress through the spacer to the track's translateX: hold film 1 →
+   slide left to film 2 → hold → slide to film 3 → hold → release. Spacer
+   height (320vh) = 100vh pin + 220vh travel (≈33vh holds, ≈60vh slides). */
+.film-scrolly {
+  position: relative;
+  /* Frame width: the site's standard 80vw film width, but clamped so the
+     16:9 frame never exceeds 88vh tall — on very wide (>~20:9) viewports an
+     unclamped 45vw-tall frame would overflow the stage and the
+     overflow:hidden clip would crop the picture and the control bar.
+     Plain vh (not dvh) so the frame doesn't resize mid-scroll as iOS's
+     toolbar collapses; the 12vh margin absorbs that delta. */
+  --film-w: min(80vw, calc((100vh - 12vh) * 16 / 9));
+  --film-h: calc(var(--film-w) * 9 / 16);
+  /* Spacer = 220vh of pinned travel + the stage's own height. The stage is
+     exactly the film's height (not 100vh), so in flow the film sits one
+     --block-gap from the grid above (the grid's bottom padding) on entry
+     and one --block-gap from the "B" grid below (its top padding) on exit,
+     the same uniform rhythm as every other seam. The centered "lock"
+     position comes from the sticky top offset instead of stage padding. */
+  height: calc(220vh + var(--film-h));
+  height: calc(220dvh + var(--film-h));  /* dvh tracks iOS Safari's toolbar, same treatment as .crowd-scrolly */
+  background: #000;
+}
+.film-sticky {
+  position: sticky;
+  /* Pin with the film dead-center of the viewport. main.js reads this
+     computed offset to map scroll progress onto the pinned travel. */
+  top: calc((100vh - var(--film-h)) / 2);
+  top: calc((100dvh - var(--film-h)) / 2);
+  height: var(--film-h);
+  /* Clip the off-screen slides horizontally ONLY — the time-code numerals
+     overhang the stage's top edge and must not be cut. `hidden` first as
+     the cascade fallback for engines without overflow:clip (Safari < 16
+     crops the numeral's overhang there — acceptable degradation; same
+     fallback pattern as html/body's overflow containment). */
+  overflow: hidden;
+  overflow: clip visible;
+  display: flex; align-items: center;
+}
+.film-track {
+  display: flex; gap: 4vw;
+  /* Center the active frame against the sticky's CONTENT width (100% =
+     clientWidth, scrollbar excluded) — not 10vw of the window — so the
+     carousel films register exactly with the site's other .video-frame
+     blocks (which flex-center in clientWidth). vw-based centering sat the
+     films ~half a scrollbar right on classic-scrollbar platforms; see the
+     .crowd-stage width comment for the same fix. */
+  padding-left: calc((100% - var(--film-w)) / 2);
+  will-change: transform;
+}
+.film-slide {
+  position: relative; flex: 0 0 auto; width: var(--film-w);
+}
+.film-track .video-frame { width: 100%; }
+/* Time-code numeral (spot length) pinned to the slide's top-left, straddling
+   the frame's top edge (~1/5 above, 4/5 over the film, per the reference).
+   Pops on via .tc-on — set by the [data-film-scrolly] driver only while its
+   film is locked in a hold — and pops off the instant the slide moves. */
+.film-tc {
+  position: absolute;
+  top: 0; left: 2.5%;
+  height: 22%; width: auto;
+  transform: translateY(-22%) scale(0.96);
+  z-index: 5;
+  pointer-events: none; user-select: none; -webkit-user-select: none;
+  opacity: 0;
+  transition: opacity 0.12s ease-out, transform 0.12s ease-out;
+}
+.film-slide.tc-on .film-tc {
+  opacity: 1;
+  transform: translateY(-22%) scale(1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .film-tc { transition: none; }
+}
+/* The whole Broadway section sits on black; the bespoke blocks each paint
+   #000 themselves. (The film carousel paints its own black.) */
+#section-broadway { background: #000; }
+/* Crowd scrollytelling. The .crowd-scrolly spacer is intentionally taller
+   than the viewport; its inner .crowd-sticky pins to the top for the whole
+   scroll of the spacer, so the photo stays fixed while the words reveal.
+   Spacer height (400vh) = 100vh pin + 300vh of scroll travel to reveal the
+   seven words and hold them. main.js maps scroll progress through the spacer
+   to how many words are visible. */
+.crowd-scrolly {
+  position: relative;
+  height: 400vh;
+  height: 400dvh;   /* dvh tracks iOS Safari's collapsing toolbar so the
+                       spacer height matches the innerHeight-based reveal math
+                       in main.js; falls back to vh where dvh is unsupported */
+  background: #000;
+}
+.crowd-sticky {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+/* The photo is full-bleed: it covers the whole viewport, cropping as needed. */
+.crowd-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+/* The words live in a 16:9 stage sized to *fit* (contain) the viewport and
+   centered by .crowd-sticky's grid, so the whole sentence is always visible
+   regardless of screen ratio. Every word PNG shares this same 16:9 canvas, so
+   the seven layers stack in perfect register. On a 16:9 screen the stage fills
+   the viewport and matches the photo one-to-one, exactly like the reference. */
+.crowd-stage {
+  position: relative;
+  /* 100% (not 100vw) so the word-overlay stage matches the clientWidth-sized
+     crowd photo exactly — 100vw includes the classic-scrollbar gutter on
+     Windows/Firefox and would push the words ~17px out of register. */
+  width: min(100%, 177.78vh);
+  aspect-ratio: 16 / 9;
+}
+.crowd-words {
+  position: absolute;
+  inset: 0;
+}
+/* The <picture> wrappers (phone-edition sources) must not become boxes:
+   the photo's would be a grid item of the sticky and the words' would stack
+   line boxes; display: contents keeps the imgs the direct visual children. */
+.crowd-sticky picture,
+.crowd-words picture { display: contents; }
+.crowd-word {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+}
+.crowd-word.is-visible {
+  opacity: 1;
+}
+/* Full-bleed image block — spans the full viewport width, edge to edge,
+   with no side padding or background (unlike .block-phones). */
+.block-radar {
+  width: 100%; display: block; font-size: 0;
+}
+.radar-img {
+  width: 100%; display: block;
+}
+/* Row of images sized so the pair (images + gap) spans the same 80vw as the
+   .video-frame blocks above and below it, so the photos line up edge-to-edge
+   with the case films. Centred, with the media block's 8vh rhythm. */
+.block-photos {
+  width: 100%; background: #EEEDE9;
+  display: flex; justify-content: center; padding: var(--block-gap) 0;
+}
+.photo-row {
+  width: 80vw;
+  display: flex; gap: 2vw;
+}
+.photo-row img {
+  flex: 1 1 0; min-width: 0; display: block;
+  /* Force 16:9 so both cells are the same height and the row aligns
+     cleanly regardless of tiny per-image aspect differences. */
+  width: 100%; aspect-ratio: 16 / 9; object-fit: cover;
+}
+/* Repeated at (0,2,1) because img-dims.css (generated, imported after
+   this sheet) writes each file's native ratio at the same (0,1,1) as the
+   rule above and would otherwise win. The flex line hides it on rows whose
+   files share a shape, but Trump Machine's 2x2 mixes 4:3 and 3:2 files and
+   its rows would come out at uneven heights. One selector restores the
+   crop the rule above asks for. */
+.photo-row img[src] { aspect-ratio: 16 / 9; }
+/* Directly under a feature closer, the clip pair hugs the film above
+   flush: its own top padding drops and a negative margin swallows the
+   feature's internal .block-video bottom padding. The ID-qualified selector
+   exists only to out-specific Infinity's photo-row half-gap rule
+   (#section-infinity .block-photos), which would otherwise cap the pull at
+   half a gap and halve the bottom padding; the pair keeps the standard
+   full gap before the next section. */
+.cs-feature + .block-photos,
+#section-infinity .cs-feature + .block-photos {
+  padding-top: 0;
+  /* Pull up so the seam to the film equals the pair's own 2vw horizontal
+     gutter — the film + two clips read as one grid with uniform gutters. */
+  margin-top: calc(-1 * var(--block-gap) + 2vw);
+  padding-bottom: calc(var(--block-gap) * 2);  /* double gap below */
+}
+/* Side-by-side looping clips (videopair block) — photo-row geometry, but
+   4:3 cells matching the clips' native framing (both encodes are cropped
+   to exactly 4:3, so the row aligns without cropping here). */
+.video-pair {
+  width: 80vw;
+  display: flex; gap: 2vw;
+}
+.video-pair video {
+  flex: 1 1 0; min-width: 0; display: block;
+  width: 100%; aspect-ratio: 4 / 3; object-fit: cover;
+}
+/* Auto-advancing carousel of looping clips, same width as .posters-gif.
+   The track holds the real slides plus one clone of the first slide appended
+   at the end (see main.js) so every advance — including the wrap back to
+   slide 1 — can slide in the same direction (left) instead of snapping
+   backwards. */
+.block-social {
+  width: 100%; background: #EEEDE9;
+  display: flex; justify-content: center; padding: var(--block-gap) 0;
+}
+.social-carousel {
+  width: 80vw; overflow: hidden; position: relative;
+  /* Each source clip has a large, near-cream empty margin baked in above and
+     below its artwork (content is rows 99..943 of 1080). Against the cream
+     block that margin merges with the 8vh block padding, so the space around
+     the artwork would read as ~4x the intended gap. Crop the viewport to just
+     the artwork band (1920x844) so only the real 8vh padding remains. */
+  aspect-ratio: 1920 / 844;
+}
+.social-track {
+  display: flex; width: 100%; height: 100%;
+}
+.social-track video {
+  width: 100%; height: 100%; flex-shrink: 0; display: block;
+  /* Fill the cropped viewport, framed on the artwork band (hides the baked-in
+     top/bottom margins; the ~42% keeps the phones vertically centered). */
+  object-fit: cover; object-position: center 42%;
+}
+/* Each inset media block carries --block-gap (6vh) top+bottom padding, so
+   where two of them stack the spacing would double. Collapse the top padding
+   at every inset-to-inset seam so the gap between all stacked media blocks
+   stays a uniform --block-gap, the same as the cover->first-block gap and
+   the last-block->next-section gap (e.g. Infinity's gif-video -> Broadway).
+   Covers and full-bleed blocks (.cs-cover, .cs-loop-video) are deliberately
+   not in the list, so a block keeps its full top padding right after a
+   full-bleed neighbour. Broadway keeps its own bespoke layout (black bg,
+   column gutters, cover crop, crowd spacer) but its rhythm tracks
+   --block-gap. (Broadway's interstitial films are the .film-scrolly
+   sticky carousel, which owns its own vertical geometry.) */
+:is(.block-video, .block-posters, .block-phones, .block-social, .block-photos)
+  + :is(.block-video, .block-posters, .block-phones, .block-social, .block-photos) {
+  padding-top: 0;
+}
+/* Infinity's side-by-side photos sit half as far from the film above and the
+   gif-video below as the standard block rhythm. The seam-collapse means the
+   gap above the block is owned by the previous block's bottom padding (this
+   block's own top padding is already 0), so a negative top margin is what
+   tightens the top; padding-bottom tightens the bottom. */
+#section-infinity .block-photos {
+  margin-top: calc(var(--block-gap) / -2);
+  padding-bottom: calc(var(--block-gap) / 2);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+/* Some decorative elements intentionally overhang the viewport edge. Clip
+   horizontal overflow at the root so an overhang can never widen the
+   page / create a horizontal scrollbar. `clip` (not `hidden`) so the root
+   doesn't become a horizontal scroll container (which would break page
+   scrolling and position: sticky). */
+html { background: #EEEDE9; overflow-x: hidden; overflow-x: clip; scrollbar-gutter: stable; -webkit-text-size-adjust: 100%; }
+body { background: #EEEDE9; overflow-x: hidden; overflow-x: clip; }
+/* Phones: the html ground is a gradient so both iOS rubber-band zones match
+   their neighbors: top bounce shows hero paper, bottom bounce shows the info
+   card's yellow. Also what iOS 26's Liquid-Glass toolbars sample for their
+   tint at each edge. */
+@media (hover: none) and (pointer: coarse) {
+  html {
+    /* no-repeat + explicit color: a repeating canvas image can tile the previous
+       copy's yellow above the hero in the top rubber-band zone. With no-repeat both
+       overscroll zones paint the paper color: correct up top, a brief soft
+       mismatch under the yellow card at the very bottom. */
+    background-color: #E6E2D8;
+    /* top stop = the eyedropper paper ([HERO PAPER SAMPLE] publishes
+       --hero-paper from the lion's own decoded border), so the
+       rubber-band zone above the lion is the same sheet */
+    background-image: linear-gradient(to bottom, var(--hero-paper, #E6E2D8) 0%, #EEEDE9 55%, #C5C1F6 100%);
+    background-repeat: no-repeat;
+  }
+  body { background: transparent; }
+}
+/* ^ `hidden` first as a cascade fallback: engines without `clip` support
+   (Safari < 16) ignore the second declaration and still contain
+   overflow-wide decor. Modern engines take `clip`. No sniffing needed.
+   scrollbar-gutter: stable reserves the classic-scrollbar space for the
+   whole session, including while .hero-locked sets overflow:hidden, so on
+   Windows/Firefox (classic, space-taking scrollbars) the hero unlock does
+   not toggle a ~17px scrollbar and reflow every vw-sized element. It's
+   a no-op with macOS/overlay scrollbars. Supported Chrome 94+/Firefox 97+/
+   Safari 18.2+; older engines ignore it. */
+
+
+#heroScroll {
+  position: relative;
+  height: calc(min(56.25vw, 100vh - 8px) + 8px + 200vh);
+  /* Paper tone, not site cream: on taller-than-16:9 windows the runway
+     peeks below the sticky through the whole ritual, and body cream
+     (#EEEDE9) against the video's rendered paper (#E5E1D8) would read as a
+     seam at the video's bottom edge. Same tone as #heroSticky (runtime-sampled,
+     see there); the sheet extends until DoorDash scrolls up under the dark
+     clip video. */
+  background: var(--hero-paper, #E6E2D8);
+}
+
+#heroSticky {
+  position: sticky; top: 0; width: 100%;
+  /* First-paint height must match init()'s JS-computed footprint exactly,
+     or the page reflows the moment init runs: growing (clipped, harmless)
+     on wide windows but shrinking on taller ones, which pops the next
+     section into view at the bottom as a flash/jump on hard load.
+     init() sets height = min(vw*9/16, vh-8) + 8 (stageH + stageTopOffset(8)
+     + HERO_GAP_PX(0), so the next section sits flush against the video's
+     bottom edge); the same formula in CSS makes first paint already correct,
+     so init's later set is a no-op. (vw = clientWidth here since the page is
+     scroll-locked, so no scrollbar.) */
+  height: calc(min(56.25vw, 100vh - 8px) + 8px);
+  overflow: hidden; z-index: 1;
+  /* Matched to the lion video's paper tone, not the site cream, so the
+     video's edges dissolve into the hero background and the composite
+     reads as one seamless sheet of paper. #E6E2D8 is the tone as
+     Chromium decodes it; engines land the decode a point or two apart, so
+     [HERO PAPER SAMPLE] in main.js re-reads the tone from the running video
+     in whatever browser this is and overrides via --hero-paper. The site
+     cream resumes below the hero. */
+  background: var(--hero-paper, #E6E2D8);
+}
+
+/* hero-locked is a pure phase flag: the nav/counter visibility rules
+   below key off it, but it carries no overflow scroll-lock; the page
+   scrolls natively from first paint, phones included. */
+
+/*
+  STAGE: a fixed 16:9 frame, sized by JS to fill the window as much as
+  possible while staying 16:9, centered in the viewport. DEN occupies the
+  top half, MAN the bottom half. The video grows from the vertical center
+  to eventually fill the whole stage, pushing the words out top & bottom.
+*/
+#stage {
+  position: absolute;
+  top: 8px; left: 50%;
+  transform: translateX(-50%);
+  /* width & height set by JS = the 16:9 frame */
+  overflow: hidden;
+  /* No backstop behind the stage. The reveal runs as one rAF tween that
+     derives the curtain push from the height it just wrote (REVEAL TWEEN in
+     main.js), so the box edge always covers the join and nothing can peek
+     through. (Animating the curtain transform on the compositor while the box
+     height animates on the main thread would open a real band, up to ~27 CSS
+     px at DPR 2, mid-move.) The lion's own paper is the only paper here;
+     #heroSticky behind still carries the sampled tone, and #clipBoxInner
+     keeps its dark backstop for the dark video. */
+  opacity: 0;                /* hidden until JS sizing completes */
+  transition: opacity 0.25s ease;
+}
+#stage.ready { opacity: 1; }
+
+/* ── LION CURTAINS: the state-0 composite.
+   Two vertically-clipped copies of the same full-stage pane: the top
+   curtain shows the composite's upper half, the bottom curtain its lower
+   half, meeting seamlessly at the stage's vertical center. main.js pushes
+   them apart (translateY +/-push) in lockstep with the growing clip box.
+   Everything is %-sized against #stage, so resize needs no JS here. ── */
+.lion-curtain {
+  position: absolute; left: 0; width: 100%; height: 50%;
+  overflow: hidden;
+  transition: none;   /* enabled by JS after initial sizing (prevents load stretch) */
+  will-change: transform;
+}
+/* .animate is a pure arm flag, not a transition. The curtain transform
+   and the box height are interpolated together by the REVEAL TWEEN in
+   main.js; as two CSS transitions they would run on different pipelines
+   (compositor vs main thread) and drift apart mid-move. main.js reads this
+   class to decide instant-vs-tweened, so keep it. */
+.lion-curtain.animate { transition: none; }
+#lionTop { top: 0; }
+#lionBot { bottom: 0; }
+/* Each pane is the FULL stage (200% of its half-height curtain); the top
+   curtain pins the pane to its top, the bottom curtain to its bottom, so
+   together they show one continuous image. */
+/* The pane carries the poster so the composite is on screen from the
+   first paint (LION_poster.webp is head-preloaded, 68KB); the canvas
+   then draws over it the moment frames decode. Same center/cover
+   framing the canvas paints, so the handover is invisible. */
+.lion-pane {
+  position: absolute; left: 0; width: 100%; height: 200%;
+  background: url("/assets/LION_poster.webp") center / cover no-repeat;
+}
+#lionTop .lion-pane { top: 0; }
+#lionBot .lion-pane { bottom: 0; }
+/* Closed = one piece. At a device pixel ratio like 1.8 (fractional browser
+   zoom) the split lands mid-pixel (e.g. device row 991.8), and on that row
+   Chrome draws the canvas whole but each curtain's multiplied lettering only
+   partly, so a faint line runs through the blue letters (never at 1x or 2x).
+   While the curtains are shut (no reveal box), the top curtain shows the whole
+   stage over the bottom one, so there is no split to show at any zoom;
+   main.js [REVEAL TWEEN] adds .lion-open the moment the box opens, and from
+   then on the box (z-index 5, above both) covers the join. The pane stays
+   stage-sized either way. */
+#stage:not(.lion-open) #lionTop { height: 100%; z-index: 1; }
+#stage:not(.lion-open) #lionTop .lion-pane { height: 100%; }
+/* One decode source for both halves. Laid out at full stage
+   size so the browser genuinely decodes it, but invisible; the canvases
+   above are what you see. Scoped to `#stage >` on purpose: splash mode
+   moves this same element into #splashPane, where it must render
+   normally. */
+#stage > .lion-video {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; display: block;
+  opacity: 0; pointer-events: none;
+}
+/* Both halves paint here, from the same frame in the same tick — the
+   halves cannot disagree. Backing store is sized in main.js
+   [LION PAINTER], capped at the source's own resolution. */
+.lion-pane .lion-canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  display: block;
+}
+/* The lion loop fills the stage edge-to-edge (its own textured paper is
+   the background, not the site cream); lettering + info labels
+   share one 2074x1123 canvas and contain-fit over it, staying in register
+   with each other. */
+.lion-pane img {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: contain; display: block;
+  pointer-events: none; -webkit-user-select: none; user-select: none;
+}
+/* The script lettering multiplies over the lion video live (Multiply at
+   full opacity; a baked Normal@80% export would wash the blue out). Multiply
+   keeps the red art visible through the ink (it darkens instead of
+   covering), so the full-strength DENMAN_FULL_.png reads as a deep royal
+   blue while the moving lion still shows through. */
+.lion-pane .lion-lettering { mix-blend-mode: multiply; opacity: 0.91; }
+/* ^ 0.91 is 5% more transparent than the 0.96 numeric fit to the
+   reference, so more red reads through. */
+/* Screen-reader-only replacement for the text baked into the overlays. */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* Video clip: lives in the sticky frame (not the stage), so it can grow to
+   the full 16:9 stage size at state 3. Positioned/sized entirely by JS.
+   Centered horizontally; vertical center set to the DEN/MAN gap. */
+#clipBox {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 0; height: 0;
+  overflow: hidden;
+  /* Matches #clipBoxInner (a contrasting debug color could show as light
+     hairlines when box and video round to different pixels mid-snap). */
+  background: #111;
+  z-index: 5;
+  transition: none;   /* enabled by JS after initial sizing */
+  will-change: height, width, top;
+}
+/* Arm flag only; see .lion-curtain.animate above. The authored curves
+   and durations (height/top 0.45s cubic-bezier(.76,0,.24,1); the 3<->4
+   width pop 0.3s cubic-bezier(.16,1,.3,1)) live in the REVEAL TWEEN
+   in main.js, verbatim. `top` does not animate at all: it is always
+   boxGapCenter in every state. */
+#clipBox.animate { transition: none; }
+#clipBoxInner {
+  width: 100%; height: 100%;
+  background: #111;
+  position: relative;
+  overflow: hidden;
+}
+/* Hero <video> sized to COVER the clip box at any aspect ratio (no bars).
+   Oversized and centered; the 16:9 video always fills the box, cropping
+   whatever doesn't fit. Sized in JS as the box changes shape. */
+#heroVideo {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  border: 0;
+  pointer-events: none;
+  object-fit: cover;
+  display: block;
+  /* width/height set by JS for cover behavior */
+}
+/* The reveal tween re-runs the cover maths every frame from the height it
+   just wrote, so the video is already exact on each painted frame; a
+   transition here would lag the box it is supposed to fill and
+   uncover its edges. */
+
+/* The happy face, dead center on the hero reveal video. Sits in
+   clipBoxInner so it's clipped/centered exactly like the video at every hero
+   state. Pupils are translated by main.js (#heroFace block) to follow
+   the cursor. */
+#heroFace {
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 6;
+  /* Sized so the crowd at the bottom reads this rendered width and follows
+     for free. */
+  width: clamp(13.5px, 4.95vh, 51.3px); height: clamp(13.5px, 4.95vh, 51.3px);
+  /* Clickable easter egg: a click floats a heart and the face starts
+     chasing the cursor (main.js drives the transform from here on). */
+  pointer-events: auto;
+  cursor: pointer;
+  -webkit-user-select: none; user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#heroFace svg { width: 100%; height: 100%; display: block; }
+/* Compositor-promote the moving parts (perf: the face rides on top of a
+   playing video; un-promoted transform writes repainted that region). */
+#heroFace { will-change: transform; }
+#heroFace .pupil { will-change: transform; }
+/* The click-spawned heart: rises from the face's head to the top of the
+   video window (--rise is measured per-click in main.js), swaying gently
+   and fading out; lives inside #clipBoxInner so the window clips it. */
+.hero-heart {
+  position: absolute; z-index: 7;
+  /* 36px, then +25% to 45px. */
+  width: 45px; height: 45px;
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+  will-change: transform, opacity;
+  animation: heroHeartRise 1.3s cubic-bezier(0.25, 0.55, 0.3, 1) forwards;
+}
+.hero-heart svg { width: 100%; height: 100%; display: block; }
+@keyframes heroHeartRise {
+  0%   { transform: translate(-50%, -100%) scale(0.3); opacity: 0; }
+  12%  { transform: translate(-50%, calc(-100% - var(--rise, 100px) * 0.08)) scale(1); opacity: 1; }
+  40%  { transform: translate(calc(-50% + 7px), calc(-100% - var(--rise, 100px) * 0.42)) scale(1); }
+  70%  { transform: translate(calc(-50% - 7px), calc(-100% - var(--rise, 100px) * 0.74)) scale(1); opacity: 0.9; }
+  100% { transform: translate(-50%, calc(-100% - var(--rise, 100px))) scale(0.85); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-heart { animation: heroHeartFade 0.9s ease forwards; }
+  @keyframes heroHeartFade {
+    0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; }
+  }
+}
+
+/* Dev-only hero state readout (main.js keeps writing to it). Hidden in the
+   shipped site; flip to display:block when debugging the scroll states. */
+#debug {
+  display: none;
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+  background: rgba(0,0,0,0.6); color: white; padding: 6px 14px;
+  font-family: monospace; font-size: 12px; border-radius: 4px;
+  z-index: 999; pointer-events: none;
+}
+
+/* ── CROSS-BROWSER BAND-AIDS ──
+   How this project handles engine differences, in preference order:
+     1. Cascade fallback: declare the widely-supported value first, the
+        modern one second (overflow-x hidden->clip; height vh->dvh/svh;
+        user-select prefix). The engine keeps whichever it understands.
+     2. Font-metric / measurement pinning: force identical geometry
+        across engines (the JS binary-search hero fit).
+     3. Feature/UA classes on <html> from the Layout.astro sniffer
+        (ua-safari, ua-firefox, ua-webkit, ua-ios, ua-touch,
+        no-overflow-clip, ...): last resort, only when 1 and 2 can't.
+   Fixes live next to the rule they modify (grep the tags below), not
+   centralized here, so they're hard to miss when editing that rule.
+   
+   Active cross-browser fixes and where they live:
+     - scrollbar-gutter: stable ....... html rule ("cascade fallback")
+     - overflow-x hidden->clip ......... html/body rule
+     - touch-action/overscroll lock .... html.hero-locked rule
+     - dvh/svh viewport units .......... .crowd-scrolly / .crowd-sticky
+     - -webkit-user-select ............. .cs-perch, #emailLink
+     - .has-perch (instead of :has()) .. .cs-loop-video.has-perch
+     - JS shims (font race, iOS touch/autoplay, Broadway seek,
+       gesture-bound unmute) .......... src/scripts/main.js
+   The sniffer's ua-* classes are wired and ready but not currently needed
+   by any rule; they give future band-aids a one-selector home. */
+
+/* ── SITE NAV: top-left hamburger + project pills ──────────────────────
+   Feature-flagged: the markup only renders when SHOW_SITE_NAV is true in
+   index.astro; without [data-site-nav] in the DOM this whole block and the
+   main.js nav driver are inert. To remove, delete this block, the
+   SiteNav.astro component, the "SITE NAV" block at the end of main.js and
+   the navLabel/navTarget fields in sections.js.
+   Visibility: hidden while html.hero-locked (applied server-side from
+   first paint), so the nav appears only once the hero unlocks. Once
+   visible, pill clicks still teleport, and the lock-release in the nav
+   driver stays as a no-op safety net for the re-locked-at-top case.
+   Hamburger structure + "spring" animation vendored from Jon Suh's
+   hamburgers library (MIT, https://jonsuh.com/hamburgers/): timings/curves
+   verbatim, geometry scaled from 40x4px bars at 10/20px steps to 30x3px
+   bars at 8/16px steps. Bars are white + mix-blend-mode: difference so the
+   icon reads over cream, black and video alike (during the 0.25s fade-in
+   the blend is isolated by the group opacity and the bars render plain
+   white, nearly invisible on cream, but the fade always happens over the
+   dark full-bleed hero video, so it never shows in practice). ── */
+/* The <nav> is a logical wrapper only and must never create a stacking
+   context (no position/z-index/opacity/transform): the burger's
+   mix-blend-mode has to live in the root stacking context to blend against
+   the page; a positioned ancestor isolates the blend and the bars render
+   plain white. The burger and the pill list are therefore each fixed
+   independently. */
+.site-nav .hamburger {
+  position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); left: max(10px, 5vw - 27px); z-index: 100; /* burger box centers exactly on 5vw: the middle of the 10vw gutter beside the 80vw content column */ /* burger box centers exactly on 5vw: the middle of the 10vw gutter beside the 80vw content column */
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+/* Project counter: NN/NN in the info-card's Share Tech Mono, riding the
+   right-gutter mirror of the burger's 5vw axis and vertically centered on
+   the burger box (top 12px + the button's rendered 46px, line-box descent
+   included, = 35px center, measured). Same white + difference blend as the
+   burger bars, so it reads over any section background. Number +
+   .is-off come from [PROJECT COUNTER] in main.js; hidden while the
+   hero is locked (own rule below; the burger's hide rule also resets
+   transform, which would knock this off its centering mid-fade).
+   Lives outside .site-nav (sibling, see SiteNav.astro) so the
+   menu-delivery gag neither hides it (it is on from DoorDash even while the
+   burger is undelivered) nor scale-warps its fixed anchoring during the
+   placement beat. */
+.proj-counter {
+  position: fixed; top: calc(35px + env(safe-area-inset-top, 0px)); right: max(24px, 5vw);
+  transform: translate(50%, -50%);
+  z-index: 100; pointer-events: none;
+  font-family: 'Share Tech Mono', 'Courier New', ui-monospace, monospace;
+  font-size: 15px; letter-spacing: 0.02em;
+  color: #fff; mix-blend-mode: difference;
+  transition: opacity 0.25s ease;
+}
+.proj-counter.is-off { opacity: 0; }
+html.hero-locked .proj-counter { opacity: 0; pointer-events: none; }
+/* visibility, not just opacity: opacity + pointer-events alone would leave
+   the burger and all fifteen pills in the keyboard tab order, so tabbing in
+   from the address bar would walk sixteen invisible controls, any of which
+   could fire a section jump with no visible focus. visibility:hidden removes
+   them from the tab order; it is transitioned at 0s with the fade's own
+   duration as the delay, so the fade-out still plays before they vanish. */
+html.hero-locked .site-nav .hamburger,
+html.hero-locked .site-nav-list {
+  opacity: 0; pointer-events: none; transform: translateY(-8px);
+  visibility: hidden;
+}
+.hamburger {
+  padding: 12px; display: inline-block; cursor: pointer;
+  background-color: transparent; border: 0; margin: 0; overflow: visible;
+  mix-blend-mode: difference;
+}
+/* Hover dims the bar color, not the button's opacity: opacity < 1 would
+   isolate the difference blend and the icon would flip to plain white
+   mid-hover (invisible on cream). */
+.hamburger:hover .hamburger-inner,
+.hamburger:hover .hamburger-inner::before,
+.hamburger:hover .hamburger-inner::after {
+  background-color: rgba(255, 255, 255, 0.72);
+}
+.hamburger-box {
+  width: 30px; height: 19px; display: inline-block; position: relative;
+}
+.hamburger-inner, .hamburger-inner::before, .hamburger-inner::after {
+  width: 30px; height: 3px; background-color: #fff; border-radius: 3px;
+  position: absolute;
+  transition-property: transform; transition-duration: 0.15s;
+  transition-timing-function: ease;
+}
+.hamburger-inner { display: block; }
+.hamburger-inner::before, .hamburger-inner::after { content: ""; display: block; }
+/* Spring variant. */
+.hamburger--spring .hamburger-inner {
+  top: 1.5px;
+  transition: background-color 0s 0.13s linear;
+}
+.hamburger--spring .hamburger-inner::before {
+  top: 8px;
+  transition: top 0.1s 0.2s cubic-bezier(0.33333, 0.66667, 0.66667, 1),
+              transform 0.13s cubic-bezier(0.55, 0.055, 0.675, 0.19);
+}
+.hamburger--spring .hamburger-inner::after {
+  top: 16px;
+  transition: top 0.2s 0.2s cubic-bezier(0.33333, 0.66667, 0.66667, 1),
+              transform 0.13s cubic-bezier(0.55, 0.055, 0.675, 0.19);
+}
+.hamburger--spring.is-active .hamburger-inner {
+  transition-delay: 0.22s;
+  background-color: transparent !important;
+}
+.hamburger--spring.is-active .hamburger-inner::before {
+  top: 0;
+  transition: top 0.1s 0.15s cubic-bezier(0.33333, 0, 0.66667, 0.33333),
+              transform 0.13s 0.22s cubic-bezier(0.215, 0.61, 0.355, 1);
+  transform: translate3d(0, 8px, 0) rotate(45deg);
+}
+.hamburger--spring.is-active .hamburger-inner::after {
+  top: 0;
+  transition: top 0.2s cubic-bezier(0.33333, 0, 0.66667, 0.33333),
+              transform 0.13s 0.22s cubic-bezier(0.215, 0.61, 0.355, 1);
+  transform: translate3d(0, 8px, 0) rotate(-45deg);
+}
+/* Project pills: cascade down beneath the burger, left edges aligned with
+   the burger's bars (both sit at 5vw). Fixed independently of the burger;
+   57px = burger top (12) + button height (12+19+12) + 2px gap. */
+.site-nav-list {
+  position: fixed; top: calc(57px + env(safe-area-inset-top, 0px)); left: max(10px, 5vw - 15px); z-index: 100; /* left-aligned to the burger bars */
+  list-style: none; margin: 0; padding: 0;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  /* Closed = fully click-transparent: the fixed UL box is about a
+     pill-column tall and would sit invisibly over every section's left edge,
+     eating clicks (the li rule below doesn't cover the UL itself). */
+  pointer-events: none;
+}
+.site-nav.is-open .site-nav-list { pointer-events: auto; }
+.site-nav-list li {
+  opacity: 0; transform: translateY(-10px); pointer-events: none;
+  visibility: hidden;
+  transition: opacity 0.18s ease, transform 0.18s cubic-bezier(0.215, 0.61, 0.355, 1),
+              visibility 0s linear 0.18s;
+}
+.site-nav.is-open .site-nav-list li {
+  opacity: 1; transform: none; pointer-events: auto;
+  visibility: visible;
+  /* stagger the cascade in; closing (base rule, no delay) collapses together */
+  transition-delay: calc(var(--nav-i) * 45ms);
+  /* ...but visibility must not wait for the stagger, or an early pill is
+     unreachable by keyboard while it is already visible */
+  transition: opacity 0.18s ease, transform 0.18s cubic-bezier(0.215, 0.61, 0.355, 1),
+              visibility 0s linear 0s;
+}
+.site-nav-pill {
+  display: inline-block;
+  font-family: 'Figtree', sans-serif; font-weight: 500; font-size: 13px;
+  letter-spacing: 0.02em; text-decoration: none;
+  color: #fff; background: #1a1a18;
+  /* Faint light edge so the dark pills still read over the site's black
+     sections (Broadway); near-invisible against cream. */
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  padding: 6px 13px; border-radius: 6px;   /* slightly rounded */
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.site-nav-pill:hover { background: #EEEDE9; color: #1a1a18; }
+/* [NAV ON DARK]: over a black section every pill reverses out: cream
+   slab, dark type, except the last (Info), which keeps its yellow card.
+   Hover flips back to the normal dark pill. main.js toggles html.nav-on-dark
+   live off the ground's measured luminance. */
+html.nav-on-dark .site-nav-list li:not(:last-child) .site-nav-pill {
+  background: #EEEDE9; color: #1a1a18; border-color: rgba(0, 0, 0, 0.2);
+}
+html.nav-on-dark .site-nav-list li:not(:last-child) .site-nav-pill:hover {
+  background: #1a1a18; color: #fff; border-color: rgba(255, 255, 255, 0.25);
+}
+/* The Info pill wears its own section's card colors (bright yellow +
+   blue mono-card palette), reversing on hover: all-caps + a true Figtree 700
+   (possible because of the axis unlock above; a 400 600 clamp would render
+   700 as 600). */
+.site-nav-pill[href="#section-info"] {
+  background: #C5C1F6; color: #4137D9; border-color: rgba(0, 0, 0, 0.12);
+  text-transform: uppercase; font-weight: 700;
+}
+.site-nav-pill[href="#section-info"]:hover { background: #4137D9; color: #C5C1F6; }
+@media (prefers-reduced-motion: reduce) {
+  .site-nav .hamburger, .site-nav-list, .site-nav-list li { transition: none; }
+}
+
+/* ── MOBILE HERO ────────────────────────────────────────────────────
+   Phones open on the rotated-lion composite, in flow: a 100svh cover
+   section that scrolls naturally into the case studies (the desktop reveal
+   letterboxes to a ~226pt strip at 402pt, so the splash art is the mobile
+   hero, and keeping the desktop reveal machinery off phones saves its ~4MB
+   of video). Shown from first paint by the media query; main.js pins
+   html.splash-mode at boot so a mid-session rotation keeps the mode.
+   Desktop never sees it. The device discriminator
+   `(hover: none) and (pointer: coarse)` means the primary input is touch,
+   so narrow desktop windows keep the full site. Must stay in lockstep with
+   the splashMode matchMedia in main.js. ── */
+.mobile-splash {
+  display: none;
+  position: relative; z-index: 1;
+  width: 100%;
+  /* Large viewport: sized to svh, the cover would fit the toolbar-expanded
+     screen, so the moment Safari collapsed its tab bar on the first swipe the
+     viewport would grow and a strip of whatever sat below would show under the
+     lion. lvh is the collapsed height: the cover (and the rotor + the card
+     below) fill the screen the whole way; at first paint the bottom ~8%
+     simply waits under the expanded bar. */
+  height: 100vh;
+  height: 100lvh;
+  /* The lion video's paper tone (same runtime-sampled tone as
+     #heroSticky), so the frame reads as one sheet around the video. */
+  background: var(--hero-paper, #E6E2D8);
+  overflow: hidden;
+}
+@media ((max-width: 768px) and (hover: none) and (pointer: coarse)),
+       ((max-height: 500px) and (hover: none) and (pointer: coarse)) {
+  .mobile-splash { display: block; }
+  /* The desktop hero must vanish from first paint too: the cover is
+     in-flow, and until the deferred module stamps splash-mode a slow-cellular
+     visitor could scroll into a dead desktop hero and then hit a ~3-viewport
+     document collapse. The class rule below still covers rotation pinning. */
+  #heroScroll { display: none; }
+}
+html.splash-mode .mobile-splash { display: block; }
+/* The whole desktop hero (runway + sticky stage + reveal) sits out on
+   phones: the mobile hero above replaces it, and the sections start
+   immediately after. main.js keeps the lion painter / reveal video /
+   scroll driver dormant under splash-mode, so nothing hidden here ever
+   fetches or runs. */
+html.splash-mode #heroScroll { display: none; }
+/* ── THE CARD ──────────────────────────────────────────────────────
+   The lion is a page: it scrolls away under the thumb (no latch, no
+   clock) and the card (lines, film, arrow, all present) rides up
+   underneath in flow. The card is sticky inside a runway
+   (.mcard-scroller): once the lion has cleared it pins, and the
+   scroll lock drives the plunger from full length to its coil; as it
+   coils the lines reverse out one by one, top to bottom (.is-rev:
+   cream bar, black type), each a pop (.is-tick) and an iOS click
+   ([MOBILE CARD] in main.js: Safari's switch-trick haptic). On the
+   last line the page is sprung into the next section, pinball-style.
+   Scrolling back un-reverses them and the lion returns. Infiniti's
+   black + cream, the site mono. Hidden everywhere
+   the lion cover is hidden. ── */
+.mcard-scroller { display: none; }
+@media ((max-width: 768px) and (hover: none) and (pointer: coarse)),
+       ((max-height: 500px) and (hover: none) and (pointer: coarse)) {
+  .mcard-scroller { display: block; }
+}
+html.splash-mode .mcard-scroller { display: block; }
+.mcard-scroller {
+  position: relative; z-index: 1;
+  /* the runway: one screen (the pin) + the scroll lock that coils the
+     plunger and reverses the fourteen lines out: 16 x 14vw, i.e.
+     about one screen of thumb; the launch takes the page the rest of
+     the way. Change the feel here only: main.js reads the runway. */
+  --mcard-step: 14vw;
+  --mcard-steps: 16;
+  /* + one more screen at the end: the cover. The card stays pinned while
+     the next section slides up over it (.mcard-next below), instead of the
+     page dropping down to it */
+  height: calc(200vh + var(--mcard-steps) * var(--mcard-step));
+  height: calc(200lvh + var(--mcard-steps) * var(--mcard-step));
+  /* same black under the pinned card, so the dvh growth when the
+     Safari toolbar collapses never shows a seam */
+  background: #1a1a18;
+}
+.mcard {
+  position: sticky; top: 0;
+  display: flex; flex-direction: column; justify-content: center;
+  box-sizing: border-box;
+  /* lvh like the cover: the card is only ever seen after the first
+     swipe, i.e. with Safari's bar collapsed */
+  height: 100vh;
+  height: 100lvh;
+  /* the mock's air top and bottom; the top clears the status bar
+     while pinned */
+  padding: max(10vw, calc(env(safe-area-inset-top, 0px) + 4vw)) 0
+           max(10vw, calc(env(safe-area-inset-bottom, 0px) + 4vw));
+  /* Infiniti's ink and cream, verbatim */
+  background: #1a1a18; color: #F8DCCE;
+  font-family: 'Share Tech Mono', 'Courier New', ui-monospace, monospace;
+  text-transform: uppercase;
+  overflow: hidden;
+}
+.mcard-lines { list-style: none; margin: 0; padding: 0 0 0 16vw; }
+.mcard-line {
+  font-size: 5.8vw; line-height: 8vw; letter-spacing: 0.03em;
+  white-space: nowrap;
+  /* fade up: in transparent and low, lifted into place by .is-up as the
+     line enters the viewport under the lion */
+  opacity: 0; transform: translateY(5vw);
+  transition: opacity 0.6s ease-out, transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.mcard-line.is-up { opacity: 1; transform: none; }
+/* Reverse out: each line's ink is a span; as the plunger coils,
+   main.js stamps .is-rev top to bottom and the line flips to a cream
+   bar with black type, the section's reverse. */
+.mcard-ink {
+  display: inline-block; line-height: 1.25;
+  padding: 0 0.35em; margin-left: -0.35em;
+  transform-origin: left center;
+  transition: background-color 0.18s ease-out, color 0.18s ease-out;
+}
+.mcard-line.is-rev .mcard-ink { background: #F8DCCE; color: #1a1a18; }
+/* the pop rides the ink span, so it never fights the line's fade-up */
+.mcard-line.is-tick .mcard-ink { animation: mcard-tick 0.18s ease-out; }
+@keyframes mcard-tick {
+  0%   { transform: translateX(0) scale(1); }
+  35%  { transform: translateX(1.2vw) scale(1.035); }
+  100% { transform: translateX(0) scale(1); }
+}
+/* (the padded box's width, 4% narrower than 82vw so the plunger down the
+   right margin gets its air, lives on .mcard-frame above) */
+/* the film is a background loop here: no HUD, no pill, no taps, and
+   phone-only classes, so no desktop film selector (.video-frame /
+   .case-video: HUD, far mute, tiering) reaches it */
+.mcard-frame {
+  width: 78.7vw; aspect-ratio: 16 / 9; margin: 5vw auto 6vw;
+  position: relative; overflow: hidden; background: #000;
+}
+.mcard-film {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; display: block; pointer-events: none;
+}
+/* the arrow is a plunger: down the right margin, clear of the film box
+   (which spans 9-91vw), its tail runs from the first line's top to a head
+   one line above the last, full length as the card rides up. The pin coils
+   the tail (scaleY from the head) from full to coiled (--mcard-coil,
+   written per frame by [MOBILE CARD]: 1 = full, 0.12 = fully coiled), the
+   lines reversing out beneath its descending top, and at the coil it snaps
+   back to full as the page is launched into the next section.
+   .mcard-body is the measure: the arrow is as tall as the whole
+   list at the start. */
+.mcard-body { position: relative; }
+/* The cover: the first section after the runway (stamped .mcard-next
+   by [MOBILE CARD]) overlaps the runway's last screen and sits above
+   the scroller in z, so it rises over the pinned, fully-reversed card
+   (the launch carries it up; scrolling back slides it down again). */
+html.splash-mode .mcard-next { position: relative; margin-top: -100vh; margin-top: -100lvh; }
+/* !important: the first section carries an id-level z-index:1 that
+   outranks any class here; DOM order would still paint it over the
+   scroller at equal z, but the cover must not depend on that */
+html.splash-mode .mcard-next { z-index: 2 !important; }
+.mcard-arrow {
+  position: absolute; right: 3.5vw; top: 1vw; bottom: 9vw;
+  width: 4vw;
+}
+.mcard-arrow-tail {
+  position: absolute; left: 50%; top: 0; bottom: 0.7vw;
+  width: 1px; margin-left: -0.5px; background: currentColor;
+  transform-origin: 50% 100%;
+  transform: scaleY(var(--mcard-coil, 1));
+  transition: transform 0.1s linear;
+}
+/* the release: a fast spring back to full length */
+.mcard.mcard-launch .mcard-arrow-tail { transition: transform 0.28s cubic-bezier(0.22, 1.6, 0.36, 1); }
+.mcard-arrow-head {
+  position: absolute; left: 50%; bottom: 0.7vw;
+  width: 4vw; height: 4vw;
+  border-right: 1px solid currentColor; border-bottom: 1px solid currentColor;
+  transform: translate(-50%, 0) rotate(45deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mcard-line { transition: none; }
+  .mcard-line.is-tick .mcard-ink { animation: none; }
+  .mcard-arrow-tail { transform: none; transition: none; }
+}
+
+/* Staggered exit layers: each rotor sits in a full-cover layer that
+   [STAGGERED EXIT] in main.js moves on the screen axis (outside the
+   rotation) as the cover scrolls away: labels first (3.6x), then DENMAN
+   (1.9x); the lion stays back (0.4x) under the rising card; the paper
+   ground goes with the cover. */
+.splash-layer { position: absolute; inset: 0; will-change: transform; }
+.splash-layer-lion { z-index: 1; }
+/* the lettering rides its own layer (exit order: labels, DENMAN,
+   lion, paper); the layer multiplies into the lion below it. The
+   blend must sit on the layer, since the layer is its own stacking
+   context and an img-level multiply would only see transparent air */
+.splash-layer-denman { z-index: 2; mix-blend-mode: multiply; pointer-events: none; }
+.splash-layer-info { z-index: 3; pointer-events: none; }
+/* Section-sized box rotated a quarter turn: its width runs down the
+   screen (lvh tracks the in-flow cover's own height). */
+.splash-rotor {
+  position: absolute; top: 50%; left: 50%;
+  width: 100vh; height: 100vw;
+  width: 100lvh; height: 100dvw;
+  /* Base: counter-clockwise, so the lion (facing right in the source)
+     walks up the physical screen, head at the top, lettering reading
+     bottom-to-top. main.js overrides --splash-rot with (-90deg - the
+     screen's rotation angle) on every orientation change, locking the
+     artwork to the glass: however the phone is held, the displayed image
+     never turns (a web page can't lock the OS orientation itself). */
+  transform: translate(-50%, -50%) rotate(var(--splash-rot, -90deg));
+}
+/* In a landscape viewport the un-rotated axes already run the long way,
+   so the box doesn't swap; the angle math in main.js does the rest. */
+@media (orientation: landscape) {
+  .mobile-splash .splash-rotor {
+    width: 100vw; height: 100vh;
+    width: 100dvw; height: 100lvh;
+  }
+}
+.splash-pane { position: absolute; inset: 0; }
+.splash-pane video, .splash-poster {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; display: block;
+}
+/* the video always paints over the poster still, whichever order the
+   two were inserted in */
+.splash-pane video { z-index: 1; }
+/* Same composite recipe as .lion-pane: both overlays contain-fit over the
+   video on their shared 2074x1123 canvas (staying in register); the
+   lettering additionally multiplies into the sketch (deep blue over red),
+   the info labels render straight. */
+.splash-lettering, .splash-info {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: contain; display: block;
+  pointer-events: none; -webkit-user-select: none; user-select: none;
+}
+.splash-lettering { opacity: 0.91; }   /* the multiply lives on its layer (above) */
+/* (the mobile hero scrolls; there is no splash scroll-lock) */
+
+/* ── BROADWAY INTRO (bwi): the "This is Broadway" title-card composition:
+   gold B burst left + TIB text loop right on one black field (element
+   boxes: B glyph 74% of band height at left ~9%, text 44% of band width
+   ending at ~93%, text center at 58% of band height). Frame bg is #000
+   (not the photo intros' #080808) so the videos' black fields merge
+   seamlessly with the frame; an #080808 surround would draw both video
+   rectangles as visible boxes. The TIB encode is pre-cropped to its text
+   band (x 12-86% of the 4K source), so these percentages place the text,
+   not dead margins. ── */
+.cs-intro.bwi { background: #000; }
+.bwi-band {
+  position: relative;
+  width: 100%;
+  background: #000;
+  /* No clipping: the oversized B square overflows the band top/bottom, and
+     clipping it mid-feather would draw a faint horizontal seam during bright
+     moments. Its edges feather to fully transparent and everything around
+     the band is the same #000, so letting it overflow is invisible. */
+  overflow: visible;
+}
+/* 80vw content box: the band's black field stays full-bleed; the
+   Bs/TIB/league art anchor to this centered inner. */
+.bwi-inner {
+  position: relative; width: 80vw; margin: 0 auto;
+  aspect-ratio: 21 / 9; overflow: visible;
+}
+/* B anchored by width (glyph = 34.4% of band width): anchoring by height
+   under-scales the B in the 21/9 band. The square slightly exceeds the band
+   height; its overflow is black margin and the band clips it, the glyph
+   itself stays safe. Two stacked videos: the burst and rays builds
+   alternate per cycle (.is-rays toggled by the [data-broadway-pair]
+   controller in main.js). */
+.bwi-b-wrap {
+  position: absolute; left: 1%; top: 50%;
+  width: 51.7%; aspect-ratio: 1 / 1;   /* glyph 41.3% of band */
+  transform: translateY(-50%);
+}
+.bwi-b-wrap video {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  /* "Screen effect": feather the square's edges so the builds' light
+     spill (peaks ~10-12/255 at the edges mid-loop) dissolves into the
+     band's black instead of clipping at the box boundary; without this
+     the video box reveals itself during bright moments. The glyph spans
+     10.1-89.9% of the square, so the 8% feather never touches it. The two
+     gradients intersect (horizontal x vertical feather). */
+  mask-image: linear-gradient(90deg, transparent 0, #000 8%, #000 92%, transparent 100%),
+              linear-gradient(180deg, transparent 0, #000 8%, #000 92%, transparent 100%);
+  mask-composite: intersect;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 8%, #000 92%, transparent 100%),
+                      linear-gradient(180deg, transparent 0, #000 8%, #000 92%, transparent 100%);
+  -webkit-mask-composite: source-in;
+}
+.bwi-b-rays { opacity: 0; }
+.bwi-b-wrap.is-rays .bwi-b-burst { opacity: 0; }
+.bwi-b-wrap.is-rays .bwi-b-rays { opacity: 1; }
+.bwi-tib-wrap {
+  /* Butted against the B: left edge places the text ~1% of the band off
+     the glyph's right edge (glyph right = 43.75%, text inset in this cell =
+     2.4% band), instead of hanging off the band's right edge; the B owns the
+     hierarchy, the title huddles next to it. */
+  position: absolute; left: 45.2%; top: 16.5%;
+  width: 49%;
+}
+.bwi-tib { width: 100%; display: block; }
+/* League logo above the text, left edges flush with the "T" (the text
+   starts 4.9% into the cropped TIB frame). */
+.bwi-league {
+  /* Left = the T's settled position inside the animating TIB loop (6.8% of
+     the cropped frame, tracked across 27 frames of the full loop; the
+     text swings wider only during two build frames). */
+  position: absolute; left: 6.8%; top: 22.9%;
+  width: 25%; height: auto; display: block;
+  pointer-events: none; -webkit-user-select: none; user-select: none;
+}
+
+/* ── BROADWAY CHORUS-LINE STILL ──
+   The opening photo of the design-system sequence, directly above the
+   browser-columns grid: same 87vw footprint (3x28vw + 2x1.5vw gaps) and
+   #000 field as .block-broadway below; the grid's own top padding
+   provides the gap between them. */
+.block-chorus {
+  width: 100%; background: #000;
+  display: flex; justify-content: center;
+  padding: var(--block-gap) 1.5vw 0;
+  box-sizing: border-box;
+}
+/* 80vw: in line with the site-wide content column. */
+.block-chorus img { width: 80vw; display: block; }
+
+/* ── BROADWAY FOUR-UP POSTERS ──
+   Transparent-cut poster row under the browser-columns grid — same
+   87vw footprint and #000 field as its neighbors; the grid above owns
+   the gap between them (its own bottom padding). */
+.block-bposters {
+  width: 100%; background: #000;
+  display: flex; justify-content: center;
+  padding: 0 1.5vw var(--block-gap);
+  box-sizing: border-box;
+}
+/* The OOH wall: four fixed 21vw frames with 1vw gutters (the framing
+   never moves); each frame clips its own six-card reel, and main.js
+   ([data-bposters]) slides all reels in sync one card at a time; only
+   the content travels. Reel home offsets are set by JS
+   (window j rests on card j+1); the transition is the slide's ease. */
+/* 80vw: 4x18.62vw frames + 3x1.84vw gutters. */
+.bposters-win { width: 80vw; display: flex; gap: 1.84vw; }
+.bp-frame { width: 18.62vw; flex: none; overflow: hidden; }
+/* frames 5-6 exist for the phone's second row (mobile.css); desktop
+   keeps its four */
+.bp-frame:nth-child(n + 5) { display: none; }
+.bp-reel {
+  display: flex; width: max-content;
+  transition: transform 0.95s cubic-bezier(0.65, 0, 0.35, 1);
+  will-change: transform;
+}
+/* Card width must equal .bp-frame width: the reel is flush cards and
+   the slide pitch (CSS homes below + the main.js driver) is one frame.
+   A mismatch would overflow every card past its window and each shuffle
+   step would compound the misregistration. */
+.bp-reel img { width: 18.62vw; display: block; }
+/* Reel rest positions without JS (window j shows reel card j-1;
+   4 frames + 3 x 1.84vw gutters = the 80vw window). */
+.bp-reel[data-bp-reel="1"] { transform: translateX(0); }
+.bp-reel[data-bp-reel="2"] { transform: translateX(-18.62vw); }
+.bp-reel[data-bp-reel="3"] { transform: translateX(-37.24vw); }
+.bp-reel[data-bp-reel="4"] { transform: translateX(-55.86vw); }
+
+/* Chorus-line photo builds in once the intro copy is reached
+   ([data chorus trigger] block in main.js adds .chorus-in). */
+.block-chorus img {
+  opacity: 0; transform: translateY(4vh);
+  transition: opacity 1.1s ease, transform 1.1s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.block-chorus.chorus-in img { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .block-chorus img { opacity: 1; transform: none; transition: none; }
+}
+
+/* ── INTRO OVERLAY LOGO (first used by Microsoft) ──
+   A logo pinned over the framed intro media; the wrapper's box equals
+   the media's, so the inline left/top/width percentages (from
+   intro.overlayLogo in caseStudies.js) track the photo at any size.
+   top pairs with translateY(-50%): it addresses the lockup's CENTER. */
+.cs-intro-mediawrap { position: relative; }
+.cs-intro-overlay-logo {
+  position: absolute; transform: translateY(-50%);
+  height: auto; display: block;
+  pointer-events: none; -webkit-user-select: none; user-select: none;
+}
+
+/* ── PG&E FULL-BLEED BACKGROUNDS ──
+   Two photos behind the social intro's text + video; one visible at a
+   time ([data-bg-swap] in main.js advances to the other every time the
+   section leaves the viewport, so each pass greets a different photo;
+   the 1.6s fade only shows if a swap ever lands while visible). The
+   gold #FDB813 stays underneath as the loading backdrop. */
+.cs-intro-social { position: relative; }
+.cs-intro-bgs { position: absolute; inset: 0; overflow: hidden; z-index: 0; }
+.cs-intro-bgs img {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; opacity: 0; transition: opacity 1.6s ease;
+}
+.cs-intro-bgs img.is-active { opacity: 1; }
+/* Content rides above the photos. */
+.cs-intro-social-copy { position: relative; z-index: 1; }
+.cs-intro-social .phone-frame { z-index: 1; }
+/* The lock's runway and stage are phone-only and armed from script;
+   everywhere else neither wrapper is a box at all, so .phone-frame stays
+   the flex item it has always been. */
+.phone-lock,
+.phone-lock-stage,
+.spot-lock,
+.spot-lock-stage { display: contents; }
+/* [SPOT HIGHLIGHT]'s overlay inserts a node, so unlike the locks it cannot
+   degrade to a no-op on its own: unstyled, it is simply a second copy of
+   the subline. Hidden until the lock is armed (script; never under reduced
+   motion). The mech runs everywhere: the lock becomes a 50vh runway with
+   the copy pinned at 12vh (the title and subline hold while the film rises
+   to meet them and the visitor's scroll drags the highlighter across), and
+   the phone sheet keeps its own 78lvh / 20lvh. The overlay carries the
+   yellow and the black ink; only its clip moves. Its weight is inherited
+   from the line (never set here): the two must share glyph metrics or the
+   character at the sweep edge prints twice. */
+.spot-hl { display: none; }
+#section-bookclub .spot-lock.lock-armed { display: block; height: 50vh; }
+#section-bookclub .spot-lock.lock-armed .spot-lock-stage { display: block; position: sticky; top: 12vh; }
+#section-bookclub .cs-feature .cs-intro-copy { position: relative; }
+#section-bookclub .spot-lock.lock-armed .spot-hl {
+  display: block;
+  position: absolute; left: 0; top: 0;
+  white-space: nowrap; pointer-events: none;
+  color: #000;
+  background: #EAFF00;
+  background: color(display-p3 0.918 1 0);
+  padding: 1px 3px; margin: -1px 0 0 -3px;
+  clip-path: inset(0 calc(100% - var(--sweep, 0%)) 0 0);
+}
+/* The bold: each word of the hint is a .spot-w (script), and the sweep
+   front fattens it, on the line and its overlay twin in the same frame, so
+   the metrics stay paired. Work Sans is a 100-900 variable face, so the
+   weight tweens. 600, not 700. */
+.spot-w { transition: font-weight 0.22s ease; }
+.spot-w.is-bold { font-weight: var(--hl-weight, 600); }   /* --hl-weight: a DialKit dial in dev */
+
+/* ── SEAMLESS ──
+   The social panel's full-bleed BG video (smoke plume) + red ink for the
+   left-sitting title/copy (the video's left half is the flat pink field;
+   the variant's default light ink would vanish). */
+.cs-intro-bgs video {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover;
+}
+/* Phone-only BG film wrapper (Seamless): a box only inside the phone
+   sheet (mobile.css). display: none here keeps it out of layout, out of the
+   lazy-play and poster observers' sight (a hidden element never
+   intersects) and so off the network on every other device. */
+.cs-intro-bgs-phone { display: none; }
+.cs-intro-bgs-phone video { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* The panel wears the film's pink, desktop and phone: the ground that
+   shows before the film's bytes arrive, and on phones the ground the
+   in-flow film block sits on, so its edges dissolve into the panel instead
+   of drawing a pink card on the old #080808. The hex is the pink field of
+   the vertical phone cut, which is sRGB-tagged and so paints the same in
+   every engine; sampled from rendered pixels at the block's top and bottom
+   edges (#E98BBF / #EC8BC1, the field carries a whisper of gradient; the
+   midpoint sits within 2/255 of both). The desktop's horizontal loop reads
+   a few units pinker (#F1A1CF in WebKit, #EF96C8 in Chromium, bt709-tagged)
+   but covers the panel entirely, so the difference only exists in the
+   instant before its bytes arrive. */
+#section-seamless .cs-intro { background: var(--sm-pink, #EA8BC0); }   /* --sm-pink: a DialKit dial in dev */
+#section-seamless .cs-intro-title,
+#section-seamless .cs-intro-copy { color: #C90117; }
+/* Cream world (SEAMLESS_PINK=false in caseStudies.js): the near-black
+   ink the cream cut runs. The stat pill stays brand red/pink in both
+   worlds. */
+/* Seamless: the copy block centers vertically (the social variant's
+   default align-self: flex-end is PG&E's low-seated composition). */
+#section-seamless .cs-intro-social-copy { align-self: center; }
+
+/* Subtle grain over the Seamless BG video (same feTurbulence data-URI
+   technique as the van section's grain, lighter): sits on the bgs
+   layer, under the z1 content. */
+#section-seamless .cs-intro-bgs::after {
+  content: ""; position: absolute; inset: 0; z-index: 1;
+  pointer-events: none; opacity: 0.12; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+  background-repeat: repeat;
+}
+/* Press quote under the Seamless copy: italic aside + small-caps source,
+   rising in on the copy's cascade chain 0.3s after the copy. */
+.cs-intro-quote {
+  font-family: 'Work Sans', sans-serif; font-weight: 400;
+  font-style: italic;
+  font-size: clamp(13px, calc(1.1vw - 1px), 18px);
+  line-height: 1.45;
+  color: #FBFDFB;
+  max-width: min(640px, 45vw);
+  margin-top: 3.5vh;
+  opacity: 0;
+  transform: translateY(0.6em);
+  animation-duration: 0.7s;
+  animation-timing-function: cubic-bezier(0, 0.35, 0.11, 0.96);
+  animation-fill-mode: forwards;
+  animation-delay: var(--copy-delay, 0.925s);
+}
+.cs-intro-title.animated + .cs-intro-copy + .cs-intro-quote { animation-name: introCopyRise; }
+.cs-intro-quote .src {
+  display: block; margin-top: 0.7em;
+  font-style: normal; text-transform: uppercase;
+  letter-spacing: 0.09em; font-size: 0.72em; opacity: 0.75;
+}
+#section-seamless .cs-intro-quote { color: #1A1A18; }
+
+/* Brand logo above the social intro's title (Seamless badge), block-start
+   so it left-aligns with the title below it. */
+.cs-intro-brandlogo {
+  display: block; height: clamp(38px, 4vw, 62px); width: auto;
+  margin: 0 0 3vh;
+}
+/* ![alt](src) copy icons: emoji-sized inline glyph images, 1em tall,
+   nudged to sit on the text baseline the way an emoji does (first
+   used by the recast hint's glove hand). */
+.cs-intro-copy .copy-icon {
+  height: 1em; width: auto;
+  display: inline-block;
+  vertical-align: -0.12em;
+}
+/* [text](url) copy links: same ink as the copy, underlined (first used
+   by the Trump Machine collaborator credits). */
+.cs-intro-copy .copy-link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.14em;
+  text-decoration-thickness: 1px;
+}
+/* Phone-only line break (a '\n' in copy or quote text, CaseStudy.astro):
+   hidden here so the desktop's wider measure wraps naturally; the phone
+   sheet turns it on. The renderer puts a space before it, so hidden it
+   leaves "more high-stakes" reading as one line. */
+.phone-br { display: none; }
+/* [[...]] copy highlight: reversed-color pill; per-section colors. */
+.cs-intro-copy .copy-hl {
+  font-weight: 600;
+  padding: 0.06em 0.28em;
+  border-radius: 3px;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  background: var(--hl-fill, #111); color: var(--hl-ink, #fff);
+}
+#section-seamless .cs-intro-copy .copy-hl { background: #C90117; color: #F19CCE; }
+
+/* ── INFINITI (inverted) ──
+   The whole section wears the title's cream (#F8DCCE, the custom peach the
+   Infiniti type carried) and the type flips to the NCAA feature's ink (rule
+   above). Runs intro, film, photos, gif-loop, NCAA feature + its two-up
+   (the two-up renders as .block-photos). ── */
+#section-infinity,
+#section-infinity .cs-intro,
+#section-infinity .block-video,
+#section-infinity .block-photos { background: #F8DCCE; }
+
+/* ── JELL-O ──
+   Pudding-cream container + brown ink, continuing behind the case film
+   (MS/AMZ convention). The [[...]] mark renders as plain bold here;
+   pill styling is zeroed and the bold weight comes from .copy-hl's base
+   600. */
+#section-jello .cs-intro { background: #F2DBC7; }
+/* Jell-O's title only: extra tracking compression (-0.045em vs the
+   shared -0.02em). The metrics match the other titles exactly, but
+   Playfair's wide hyphen + the cap-heavy "Jell-O" read airy at display
+   size; this closes the optical gap. */
+#section-jello .cs-intro-title { letter-spacing: -0.045em; }
+#section-jello .cs-intro-title,
+#section-jello .cs-intro-copy,
+#section-jello .cs-intro-grid { color: #614033; }
+/* ^ grid: hairlines/labels ride currentColor; without this they'd sit
+   near-white on the pudding peach. */
+#section-jello .block-video { background: #F0DEBB; }
+/* Jell-O's stat pills: the section's color reverse (brown fill, cream
+   text). Plain-bold phrases use the **...** marker instead. */
+#section-jello .cs-intro-copy .copy-hl { background: #614033; color: #F0DEBB; }
+.cs-intro-copy .copy-b { font-weight: 600; }
+/* Jell-O's hero loop rides the shared framed band: a full-bleed override
+   (100vw, negative margins, 21/10.08) would leave this one intro flush to
+   the section top while every other hero sits in its padded frame. */
+
+/* ── MENU DELIVERY SPRITE ──
+   The hamburger nav stays hidden (html.nav-undelivered, stamped at boot
+   in main.js) until the DoorDash pre-war OOH scrolls into view; then the
+   cloud courier sprite (MENU_MAKER_, the menu dangles from its fishing
+   rod) flies in from frame right, arcs clockwise down and around to
+   "place" the menu on the real hamburger's spot, and exits frame left.
+   The real nav pops in at the placement beat and behaves exactly as
+   before. Path + timing live in main.js ([menu delivery] block);
+   reduced-motion or unsupported offset-path just reveals the nav. ── */
+/* The courier is switched off (main.js MENU_DELIVERY = false), so nav-undelivered is never stamped;
+   phones hide the nav with html.nav-in-hero while the lion cover is on screen ([MENU FROM THE HERO ON]). */
+html.nav-undelivered .site-nav,
+html.nav-in-hero .site-nav { opacity: 0; pointer-events: none; visibility: hidden; }
+.site-nav { transition: opacity 0.25s ease, transform 0.25s ease, visibility 0s linear 0.25s; }
+/* visibility flips back the instant the nav is delivered, with no delay on the
+   way in, or the pills would be untabbable for a quarter second after they
+   are plainly on screen. */
+html:not(.nav-undelivered):not(.nav-in-hero) .site-nav { visibility: visible; transition-delay: 0s; }
+html.nav-delivering .site-nav { transform: scale(0.6); }
+/* Fail-safe reveal: a fast scroll or hash jump can blow past the pre-war
+   OOH without the 35%-visibility IO ever observing it, so the sprite never
+   launches and the menu never arrives. [menu delivery]'s scroll fail-safe
+   reveals the nav without the flight: same pop language, longer and softer. */
+html.nav-failsafe .site-nav {
+  transition: opacity 0.9s ease, transform 0.9s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.menu-maker {
+  position: fixed; left: 0; top: 0; width: 0; height: 0;
+  z-index: 2147483000; pointer-events: none;
+  offset-rotate: 0deg;
+}
+.menu-maker img {
+  display: block; width: auto;
+  /* Height is set inline by main.js: sized so the art's dangled menu
+     glyph matches the real hamburger's bar width exactly. */
+  will-change: transform;
+}
+
+/* ── HERO LINKEDIN ICON ──
+   Sits under the baked SAN FRANCISCO label (top curtain only; fractions
+   of the pane: label left 3.15%, icon row ~11.35% down, 3.5% wide). Rides
+   the curtain through the reveal. ── */
+.lion-linkedin {
+  position: absolute; left: 3.15%; top: 11.35%;
+  width: 3.5%; aspect-ratio: 1 / 1;
+  display: block; z-index: 4; pointer-events: auto;
+  transition: transform 0.2s ease;
+}
+.lion-linkedin:hover { transform: scale(1.08); }
+.lion-linkedin img { width: 100%; height: 100%; display: block; }
+
+/* ── INTRO STICKER (first used by Jell-O) ──
+   Decorative PNG pinned over the intro via data-driven vars; z-index
+   floats it above the neighboring blocks it straddles (the film frame
+   below), pointer-events off so it never blocks the player. */
+.cs-intro { position: relative; }
+.cs-intro-sticker {
+  position: absolute;
+  right: var(--stk-right, 4vw); bottom: var(--stk-bottom, -2vw);
+  width: var(--stk-w, 40vw); height: auto;
+  transform: rotate(var(--stk-rot, 0deg));
+  z-index: 5; pointer-events: none;
+}
+
+/* ── INFO / CONTACT CARD ──
+   Yellow card, blue tech-mono dev stats left, contact block and sign-off
+   in the copy column. Colors sampled from the reference. ── */
+.info-section {
+  /* overflow is open: top-row crowd faces float onto The Deep above and
+     their text is never cropped. Horizontal spill stays safe: body carries
+     overflow-x: clip. */
+  position: relative; overflow: visible;
+  min-height: 100vh; background: #C5C1F6;
+  display: flex; align-items: center;
+  /* top padding is small: the content sits taller than 100vh, so a 6vh top
+     pad would be the whole gap above the first line + spinner; 3vh halves it.
+     Bottom padding is halved to match: Clawd rides the section's exact bottom
+     edge and the crowd's grave floor is that edge, so both rise with it. */
+  padding: 3vh 4vw;
+  z-index: 2;
+}
+.info-copy {
+  position: relative; z-index: 1;
+  /* Exactly the info-note's tab stop: 31ch first line + 16ch tab, plus
+     the 0.01em letter-spacing the 31 first-line glyphs accumulate. The
+     ABOUT column sits flush after this box, so its left edge lands
+     precisely under the note's first character at every width. (Always
+     >= 47ch above the 900px break, so this only tightens a percentage cap.) */
+  width: calc(47ch + 0.31em);
+  font-family: 'Share Tech Mono', 'Courier New', ui-monospace, monospace;
+  /* Deepened from #57C8F2 (1.6:1 on the yellow, unreadable). #3E34D6
+     reads 4.62:1 against the card, clearing the AA bar, and is
+     indistinguishable from the original at this size. */
+  color: #3E34D6;
+  font-size: clamp(14px, 1.35vw, 22px);
+  line-height: 1.5; letter-spacing: 0.01em;
+}
+.info-copy p { margin: 0; }
+.info-copy a {
+  color: inherit; text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.info-copy a:hover { background: #4137D9; color: #C5C1F6; text-decoration: none; }
+.info-copy br { line-height: 1; }
+/* The contact block at the biggest size that keeps every line whole in
+   the copy column: literal THANK YOU size (9.5vw) would shatter the email
+   mid-word, so biggest-in-column, with THANK YOU staying giant. The cap
+   is the email (18 mono chars), so the clamp is THANK YOU's scaled
+   by 5/18ths-ish: the email spans the column edge-to-edge at every
+   width. break-word stays as a safety net only. */
+/* the tech/stats notes run 5% smaller */
+.info-copy .info-stat { font-size: 0.95em; }
+.info-contact p { font-size: clamp(27px, 3.38vw, 55px); line-height: 1.12; overflow-wrap: break-word; }
+/* First line's tabbed-out annotation: same mono voice, a couple of tab
+   stops to the right; nowrap lets it run past the copy column's cap. */
+.info-first { white-space: nowrap; }
+/* (.info-note, the tabbed annotation, is gone; the 47ch column width keeps its old tab stop.) */
+/* Giant THANK YOU sign-off: fills the copy column's width. 5 mono glyphs
+   = 2.7em, column is ~505px at 1440, so the 13vw midpoint lands THANK flush
+   at the column edge. Same ink, same mono, tight leading. Absolutely
+   pinned to the stretched column's bottom, so its bottom edge rides the
+   about column's "Have Friends" closer. Two-class selector beats the
+   `.info-copy p` reset. */
+.info-copy .info-thanks {
+  /* back in flow: the section is ~100vh, and a bottom-pin would overlap
+     the contact block. Sized down a step so the column still fits a
+     viewport. */
+  position: static;
+  margin: 0.6em 0 0;
+  font-size: clamp(72px, 9.5vw, 150px);
+  line-height: 0.9;
+  letter-spacing: 0;
+}
+/* ── ABOUT column ──
+   Photo + resume in the same mono/blue voice as the dev stats. Sits
+   directly after the copy column, which lands its left edge under the
+   first-line tab stop (16ch tab + 31ch first line = 47ch = the copy's
+   longest line, so they track across widths). The row top-aligns the
+   columns; margin-top drops the photo one note-line (copy's clamp, not
+   ours) + a beat so it clears the note. ── */
+/* stretch (same visual as flex-start, content still tops out):
+   full-height column boxes are what let the THANK YOU pin to the
+   row's bottom edge, i.e. the about column's last line. */
+.info-row { display: flex; align-items: stretch; width: 100%; }
+/* Clawd: the animated Claw'd, a transparent-video loop (see
+   InfoSection.astro) staged in front of the giant THANK YOU, z above both
+   columns. No drop shadow and no CSS dance; the asset carries its own 12fps
+   cycle. pointer-events off so the mailto/chat stay clickable through it.
+   Sizing: the crab body is ~40% of the crop's width (the rest is swing room
+   for the laptop bit, rightward), left-anchored, feet on the crop's bottom
+   edge, so left/bottom place the feet. */
+.claude-dancer {
+  /* bottom: 0 = the feet sit on the section's bottom edge (the crop ends
+     exactly at the character's feet, so the video's bottom is its floor). */
+  position: absolute; left: 15.5vw; bottom: 0;
+  z-index: 4; pointer-events: none;
+}
+.claude-dancer video {
+  /* Every clamp stop is scaled by the same factor so it
+     shrinks identically at every viewport width; height stays auto, so the
+     feet keep sitting on the section's bottom edge. */
+  width: clamp(134px, 14vw, 207px); height: auto; display: block;
+  aspect-ratio: 1716 / 1156;   /* [CLS] Clawd's crop: reserve before metadata */
+}
+.info-about {
+  position: relative; z-index: 1;
+  flex-shrink: 0;
+  /* +5% right of the flush-under-the-note position. Mobile's margin
+     shorthand overrides this. */
+  margin-left: 5%;
+  margin-top: calc(1.5 * clamp(14px, 1.35vw, 22px) + 1em);
+  /* Two columns: photo left, resume beside it. The photo keeps the
+     column width (25.69x the font, matching .info-copy); the about box
+     sizes to photo + resume. */
+  display: flex; align-items: flex-start; gap: 2.2vw;
+  width: auto;
+  font-family: 'Share Tech Mono', 'Courier New', ui-monospace, monospace;
+  color: #4137D9;
+  /* Same size as .info-copy: one footer voice. */
+  font-size: clamp(14px, 1.35vw, 22px);
+  line-height: 1.5; letter-spacing: 0.01em;
+}
+.info-about-photo {
+  display: block; height: auto;
+  flex: 0 0 auto;
+  /* narrower than a full-column photo so photo + resume fit inside the
+     viewport beside the stats column */
+  width: calc(19 * clamp(14px, 1.35vw, 22px));
+}
+/* ── [EMOJI CROWD] ── mini hero-faces (the header smiley's own SVG
+   art) drifting in from off-screen to huddle around the photo,
+   cursor-tracking pupils, transient heart-eye swoons, drifting speech
+   bubbles, and the cursor-huddle physics. All decoration: aria-hidden,
+   pointer-events none. Faces spill past the ABOUT column into the
+   yellow on purpose. ── */
+.emoji-crowd { position: absolute; inset: 0; pointer-events: none; z-index: 2; overflow: visible; }
+.crowd-face {
+  position: absolute; left: 0; top: 0;
+  will-change: transform;
+  /* Clickable (the death easter egg) — the layer stays inert. */
+  pointer-events: auto; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.crowd-face.is-dead { pointer-events: none; cursor: default; }
+/* The grave rides the site's exact bottom edge (Clawd-style): a
+   clipping wrapper whose floor IS the edge — the corpse's buried 20%
+   is cut off, never rendered below the page (no overscroll). */
+.crowd-grave { position: absolute; overflow: hidden; pointer-events: none; }
+.crowd-grave .crowd-face { position: absolute; left: 0; top: 0; }
+/* The garden: each grave's flower rises out of a soil-clipped bed with
+   pure translation, no scaling (a sprout-stretch reads as bending),
+   wearing a slight permanent lean. */
+.crowd-flowerbed { position: absolute; overflow: hidden; pointer-events: none; }
+.crowd-flower {
+  position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+  transform-origin: 50% 100%;
+  transform: translateY(101%) rotate(var(--lean, 0deg));
+  transition: transform 2.4s cubic-bezier(0.22, 0.9, 0.36, 1);
+}
+.crowd-flower.is-grown { transform: translateY(0) rotate(var(--lean, 0deg)); }
+@media (prefers-reduced-motion: reduce) {
+  .crowd-flower { transition: none; }
+}
+.crowd-grave-line { position: absolute; height: 4px; border-radius: 2px; background: #FDCB58; pointer-events: none; }
+.crowd-face svg { width: 100%; height: 100%; display: block; }
+.crowd-face .pupil { will-change: transform; }
+.crowd-say {
+  position: absolute; left: 0; top: 0; max-width: 26ch; width: max-content;
+  font-family: 'Share Tech Mono', 'Courier New', ui-monospace, monospace;
+  /* One size everywhere, no shadow/halo. The white rides the inner .say-ink
+     span with box-decoration-break, so it hugs each wrapped line instead of
+     drawing one big box. */
+  font-size: 24px; line-height: 1.3;
+  /* the clan speaks in lowercase: no capitalization anywhere */
+  color: #4137D9; text-transform: lowercase; letter-spacing: 0.02em;
+  will-change: transform;
+}
+.crowd-say .say-ink {
+  background: #FFFFFF; padding: 3px 8px;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+/* Questions reverse out. */
+.crowd-say.say-q { color: #FFFFFF; }
+.crowd-say.say-q .say-ink { background: #4137D9; }
+/* The pitch: a recruited face bugging the cursor speaks in its own ink:
+   black strips, the section's own highlighter yellow for type. Declared
+   after .say-q so pitch questions can't fall back to the blue. */
+.crowd-say.say-cursor { color: #C5C1F6; }
+.crowd-say.say-cursor .say-ink { background: #000000; }
+/* ── Footer spinner ──
+   Chunky 6-arm asterisk in the gutter off the photo's top-right corner,
+   same ink as the card, ~88px on a 2548px frame = 3.5vw. Horizontal:
+   photo right edge + ~2vw. Vertical: the horizontal bar's bottom edge
+   aligns with the first-line note position. The note line-box bottom sits
+   exactly 1em above .info-about's top (its margin-top is one note line +
+   1em), and the bar bottom lives at 57.5% of the SVG height, so top backs
+   both out. Timing: ~1s spin bursts, ~1.4-1.6s dead holds, 2.5s cycle,
+   full 360deg per burst, ease-in-out. With 6-fold symmetry the spin lands
+   invisibly back on itself. ── */
+.info-asterisk {
+  --ast-size: clamp(40px, 3.5vw, 78px);
+  position: absolute;
+  /* Two-column about: the yellow gutter right of the box is the resume
+     column, so the spinner tucks over the photo's top-right corner (the
+     mobile treatment). */
+  left: calc(19 * clamp(14px, 1.35vw, 22px) - var(--ast-size) * 0.75);
+  /* The spinner floats centered in the yellow band between the section
+     top and the photo: equal air above and below, clear of everything. The
+     band's height doesn't scale uniformly with the card font, so
+     [SPINNER FLOAT] in main.js measures and places it (load + resize); this
+     static calc is only the no-JS fallback (bottom edge on the note line).
+     Mobile keeps its own anchor. */
+  top: calc(-1.214 * clamp(14px, 1.35vw, 22px) - var(--ast-size));
+  width: var(--ast-size); height: var(--ast-size);
+  pointer-events: none;
+  animation: ast-spin 2.5s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+@keyframes ast-spin {
+  0%   { transform: rotate(0deg); }
+  40%  { transform: rotate(360deg); }
+  100% { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .info-asterisk { animation: none; }
+}
+.info-about-copy { margin-top: 0; flex: 0 1 auto; max-width: 34ch; min-width: 0; }
+/* the nowrap one-liners can't survive the narrow resume column; let
+   them wrap there (mobile already does). Three-class selectors so these
+   beat the later base nowrap/width rules. */
+.info-about .info-about-copy .info-about-oneline { white-space: normal; }
+.info-about .info-about-copy .info-about-current { width: auto; }
+.info-about-copy p { margin: 0; }
+.info-about-copy br { line-height: 1; }
+/* Deeper-yellow highlight behind the Venables line: #AFA9F0 = the card's
+   #C5C1F6 pulled down a shade. max-content hugs the nowrap text (the line
+   overruns the column by a hair, a block bg would fall short); strip-style
+   padding with the negative start margin keeps the text flush left. */
+.info-about-copy .info-about-current {
+  font-weight: 700;
+  background: #AFA9F0;
+  width: max-content;
+  padding: 0.12em 0.45em;
+  margin-left: -0.45em;
+}
+/* One-liners: the SF/CA stat line and the Venables line each hold a
+   single line, overrunning the column's right edge by a few ch into open
+   board. Desktop only; the mobile override in the media query lets them
+   wrap again. */
+.info-about-copy .info-about-oneline { white-space: nowrap; }
+/* Two-class selectors so the group spacing beats `.info-about-copy p`. */
+.info-about-copy .info-about-head { font-weight: 700; margin-top: 1em; }
+.info-about-copy .info-about-gap { margin-top: 1em; }
+@media (max-width: 900px) {
+  .info-section { align-items: flex-start; }
+  .info-row { flex-direction: column; }
+  .info-copy { width: auto; max-width: 100%; }
+  .info-first { white-space: normal; }
+  .info-about { margin: 2.5em 0 0; width: min(100%, 340px); flex-direction: column; gap: 0; }
+  .info-about-photo { width: 100%; }
+  .info-about-copy { margin-top: 1.25em; max-width: none; }
+  /* Stacked layout: the first-line note the desktop spinner keys off
+     leaves the photo's orbit, so that anchor dies. Provisional re-anchor:
+     key to the photo's own top-right corner instead, the one box that exists
+     in both layouts. Tucked a third of its width back over the corner so it
+     can never overhang a narrow viewport, and sized off vw so it stays
+     proportional to the photo rather than the desktop gutter. */
+  .info-asterisk {
+    --ast-size: clamp(34px, 11vw, 56px);
+    left: auto;
+    right: calc(var(--ast-size) * -0.3);
+    top: calc(var(--ast-size) * -0.3);
+  }
+  /* stacked: back in flow — pinned-to-bottom would overlap the
+     contact block */
+  .info-copy .info-thanks { position: static; margin-top: 1.2em; }
+  .info-about-copy .info-about-oneline { white-space: normal; }
+  .info-about-copy .info-about-current { width: auto; }
+}
+
+/* ── LIVE CHAT ──
+   The phone number is inert copy until presence reports online; then
+   .tel-live dresses it like the links (underline, hover invert) and a
+   click unfolds this thread box (main.js [LIVE CHAT], Chatwoot
+   underneath). Same mono/blue/yellow voice as the card. ── */
+.tel-live { text-decoration: underline; cursor: pointer; }
+.tel-live:hover { background: #4137D9; color: #C5C1F6; }
+.chat-box { margin: 1em 0 0; max-width: 44ch; }
+.chat-thread {
+  display: flex; flex-direction: column; gap: 0.4em;
+  max-height: 15em; overflow-y: auto; margin-bottom: 0.5em;
+}
+.chat-thread:empty { display: none; }
+.chat-msg {
+  padding: 0.35em 0.6em; border: 2px solid #4137D9; max-width: 85%;
+  white-space: pre-wrap; overflow-wrap: break-word;
+}
+.chat-msg.me { align-self: flex-end; color: #4137D9; background: rgba(255, 255, 255, 0.35); }
+.chat-msg.bryan { align-self: flex-start; color: #C5C1F6; background: #4137D9; }
+.chat-msg.err { align-self: stretch; max-width: 100%; color: #4137D9; background: #C5C1F6; border-style: dashed; }
+.chat-msg.err a { color: inherit; }
+.chat-box textarea {
+  width: 100%; resize: vertical;
+  font: inherit; color: #4137D9; background: rgba(255, 255, 255, 0.35);
+  border: 2px solid #4137D9; border-radius: 0; padding: 0.5em 0.6em;
+  /* the default ring is suppressed because the 2px border is the field's
+     edge, but keyboard focus needs to be visible, so it comes back on
+     :focus-visible only */
+  outline: none;
+}
+.chat-box textarea:focus-visible { outline: 2px solid #4137D9; outline-offset: 2px; }
+/* rgba(...,0.55) would land under 4.5:1 on this field */
+.chat-box textarea::placeholder { color: rgba(15, 111, 168, 0.78); }
+/* No "growing" on phones: sub-16px form text makes iOS zoom the page on
+   focus, and double-taps zoom on the button — pin both down. */
+.chat-box textarea, .chat-box button { touch-action: manipulation; }
+@media (pointer: coarse) {
+  .chat-box textarea, .chat-box button { font-size: 16px; }
+}
+.chat-row { display: flex; align-items: center; gap: 1.5ch; margin-top: 0.5em; }
+.chat-box button {
+  font: inherit; cursor: pointer;
+  color: #C5C1F6; background: #4137D9; border: 2px solid #4137D9;
+  padding: 0.35em 0.8em;
+}
+.chat-box button:hover { color: #4137D9; background: #C5C1F6; }
+.chat-box button:disabled { opacity: 0.5; cursor: default; }
+/* a solid colour rather than 0.75 opacity, which would push it under AA */
+.chat-status { font-size: 0.85em; color: #5A52C4; }
+
+/* [DD FAIRY] the fairy who flies into DoorDash, touches her wand to the page and its
+   pixels fall away to reveal "CURRENTLY / HUNTING FULLTIME / BRAND SIDE ROLES!" on the fact grid,
+   hovers until DoorDash's halfway point, then takes off.
+   All three pieces are built by src/scripts/fairy.js (loaded by main.js's [DD FAIRY] block); none of them takes
+   pointer events. Under the menu (z 100), over everything else. */
+.dd-fairy { position: fixed; left: 0; top: 0; z-index: 92; pointer-events: none; display: none; transform-origin: 50% 50%; will-change: transform; transition: opacity .4s ease; }
+.dd-fairy.is-on { display: block; }
+/* Her shadow: .dd-fairy-shade, a backdrop-filter that darkens and
+   enriches whatever is behind it (deep red on the red, deeper blue on the
+   sky), masked to her silhouette frame by frame (fairy.js steps the mask
+   sheet with the video). Dropped 10% x 30% of her height below her, so she
+   reads as floating a way off the page. Browsers without backdrop-filter
+   keep the plain drop shadow. */
+.dd-fairy:not(.has-shade) { filter: drop-shadow(calc(var(--fh, 300px) * 0.1) calc(var(--fh, 300px) * 0.3) calc(var(--fh, 300px) * 0.03) rgba(40, 6, 0, .33)); }
+.dd-fairy-shade { position: fixed; left: 0; top: 0; z-index: 90; pointer-events: none; display: none; transform-origin: 50% 50%; will-change: transform; transition: opacity .4s ease;
+  -webkit-backdrop-filter: brightness(.6) saturate(1.8); backdrop-filter: brightness(.6) saturate(1.8);
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+.dd-fairy-shade.is-on { display: block; }
+.dd-fairy > video, .dd-fairy > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.dd-fairy > video { object-fit: fill; background: transparent; }
+.dd-fairy-dust { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 91; pointer-events: none; display: none; }
+.dd-fairy-dust.is-on { display: block; }
+#section-doordash .cs-intro-grid { position: relative; } /* the message's anchor */
+.dd-fairy-msg { position: absolute; z-index: 40; pointer-events: none; }
+.dd-fairy-msg > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.dd-fairy-chips { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 91; pointer-events: none; display: none; }
+.dd-fairy-chips.is-on { display: block; }
+
+/* [BRAND SITES] a whole-section background video so the website
+   walkthrough keeps its vibe; no hero photo. No framed media, so the fact
+   grid opens on its own photo -> grid gap (3.5vh) and the section runs on
+   the stage: the walkthrough loop, full-bleed, its bare-ink top band
+   (--stage-band of its height) tucked under the grid, so the terminal +
+   browser start just under the grid's bottom rule. The section is the
+   loop's ink (#181915, as the browser paints it), so the loop has no edge;
+   its top fades in over the band anyway. */
+/* (the gap is the intro's padding, not the grid's margin: with no media
+   above it, the margin would collapse out of the section and leave a strip
+   of page between DoorDash and this one) */
+#section-brandsites .cs-intro { background: #181915; padding: 3.5vh 10vw 0; position: relative; isolation: isolate; }
+#section-brandsites .cs-intro-grid { margin-top: 0; position: relative; z-index: 1; }
+/* The title's \n is a real break here on every device (titles' lines are
+   inline elsewhere, so a \n is only a space) */
+#section-brandsites .cs-intro-title .line { display: block; }
+.cs-stage { position: relative; z-index: 0; margin: calc(-100vw * 9 / 16 * var(--stage-band, 0)) -10vw 0; aspect-ratio: 16 / 9; }
+.cs-stage video { display: block; width: 100%; height: 100%; object-fit: cover;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 calc(var(--stage-band, 0) * 60%));
+  mask-image: linear-gradient(to bottom, transparent 0, #000 calc(var(--stage-band, 0) * 60%)); }
+.cs-stage .cs-stage-phone { display: none; }

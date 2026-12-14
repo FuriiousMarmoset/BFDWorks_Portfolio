@@ -1,0 +1,50 @@
+{
+  "redirects": [
+    {
+      "source": "/doritos-ai",
+      "destination": "/#section-zoo",
+      "permanent": true
+    },
+    {
+      "source": "/seamless-roulette",
+      "destination": "/#section-seamless",
+      "permanent": true
+    },
+    {
+      "source": "/pudding-drop",
+      "destination": "/#section-jello",
+      "permanent": true
+    },
+    {
+      "source": "/after-food-truck",
+      "destination": "/#section-metlife",
+      "permanent": true
+    },
+    {
+      "source": "/(infiniti-vr|infiniti-ncaa-1)",
+      "destination": "/#section-infinity",
+      "permanent": true
+    },
+    {
+      "source": "/about",
+      "destination": "/#section-info",
+      "permanent": true
+    },
+    {
+      "source": "/(barkthins|jose-cuervo|macaroni-cheese|film|subway|called|pincheck|x|scoopfree-1)",
+      "destination": "/",
+      "permanent": true
+    }
+  ],
+  "headers": [
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    }
+  ]
+}
