@@ -167,11 +167,14 @@ export function initFairy(section, { phone = false } = {}) {
     return c;
   })();
   const parts = [];
-  const lay = (x, py) => { // page coords: a mote of an underline, barely drifting, lingering 8-10 s
-    for (let i = 0; i < 2; i++) {
+  const lay = (x, py, hw = 3) => { // page coords: motes of an underline, barely drifting, lingering 8-10 s; hw = the stroke's half-width,
+    // just under a third of the motes scattered 1.6-3.4 hw out (smaller, easing away) so the sparkle spreads round the stroke
+    for (let i = 0; i < 3; i++) {
       if (parts.length > 2400) parts.shift();
-      parts.push({ x: x + (Math.random() - 0.5) * 2, y: py + (Math.random() - 0.5) * 2, vx: (Math.random() - 0.5) * 6, vy: Math.random() * 0.8,
-        life: 0, max: 8 + Math.random() * 2, s: 3 + Math.random() * 6, g: 0.25, hold: true });
+      const far = Math.random() < 0.3, r = hw * (far ? 1.6 + Math.random() * 1.8 : Math.sqrt(Math.random())), an = Math.random() * Math.PI * 2;
+      parts.push({ x: x + Math.cos(an) * r, y: py + Math.sin(an) * r * 0.8, vx: (Math.random() - 0.5) * 6 + (far ? Math.cos(an) * 5 : 0),
+        vy: Math.random() * 0.8 + (far ? Math.sin(an) * 3 : 0), life: 0, max: 8 + Math.random() * 2,
+        s: far ? 2 + Math.random() * 4 : 4 + Math.random() * 7, g: 0.25, hold: true });
     }
   };
   const emit = (cx, cy, n, spread = 1, life = 1) => { // client coords in, page coords stored
@@ -231,13 +234,13 @@ export function initFairy(section, { phone = false } = {}) {
     let x, y, w;
     const cr = copyRight();
     if (!phone && sd && sd.left > gr.left + 40) {
-      const u = sd.width, gap = u * 0.04;
+      const u = sd.width, gap = u * 0.1; // air between the copy's longest line and the letters (the blackletter needs the room)
       w = MS.box[2] * u; x = sd.left + MS.box[0] * u;
       const cx = x + w / 2; // the full-size box's centre: the half-size one sits on it, clear of the copy and the grid's edge
       w *= MSG_SCALE;
       if (cr > 0) w = Math.min(w, gr.right - cr - gap);
       x = clamp(cr > 0 ? cr + gap : -1e9, cx - w / 2, gr.right - w);
-      y = (orr.top + orr.bottom) / 2 - MS.h * w / MS.w / 2;
+      y = (orr.top + orr.bottom) / 2 - MS.h * w / MS.w / 2 + (MS.dy || 0) * MS.h * w / MS.w; // dy: the design sits it a little above centre
       const star = HV.star[0][0] * fh / HV.h; // her sprite's left edge sits this far left of the H when she's beside it
       roomLeft = x + MS.touch[0] * w / MS.w - star - REST * w + fw * 0.1 > cr;
     } else {
@@ -300,6 +303,16 @@ export function initFairy(section, { phone = false } = {}) {
     x.beginPath(); x.moveTo(16, 1); x.lineTo(18, 14); x.lineTo(31, 16); x.lineTo(18, 18); x.lineTo(16, 31); x.lineTo(14, 18); x.lineTo(1, 16); x.lineTo(14, 14); x.closePath(); x.fill();
     return c;
   });
+  // the glints over the letters (the reveal's pops + the twinkle after the "!" tap) are the section's own red, #FF3008
+  const bgSpark = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 32;
+    const x = c.getContext('2d'), rg = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+    rg.addColorStop(0, 'rgba(255,48,8,1)'); rg.addColorStop(0.3, 'rgba(255,48,8,0.55)'); rg.addColorStop(1, 'rgba(255,48,8,0)');
+    x.fillStyle = rg; x.fillRect(0, 0, 32, 32);
+    x.fillStyle = 'rgb(255,48,8)';
+    x.beginPath(); x.moveTo(16, 1); x.lineTo(18, 14); x.lineTo(31, 16); x.lineTo(18, 18); x.lineTo(16, 31); x.lineTo(14, 18); x.lineTo(1, 16); x.lineTo(14, 14); x.closePath(); x.fill();
+    return c;
+  })();
   const SHADES = ['rgb(150,14,0)', 'rgb(180,22,2)', 'rgb(212,34,4)', 'rgb(240,44,8)', 'rgb(255,60,22)', 'rgb(255,92,58)', 'rgb(255,128,100)', 'rgb(255,166,142)']; // the page red, turned away -> catching the light
   const flare = (() => { // the ding's star: two long soft rays + two short ones + a hot core
     const n = 256, c = document.createElement('canvas'); c.width = c.height = n;
@@ -330,11 +343,12 @@ export function initFairy(section, { phone = false } = {}) {
     }
     if (!chipCv.classList.contains('is-on')) { sizeChips(); chipCv.classList.add('is-on'); }
   };
-  const sparkleAt = (x, y, vx, vy, big, g = 140, lo = 0) => { // page coords (g: their fall, px/s^2; small = they hang and
-    // twinkle; lo: the darkest red allowed, 3 = only the light ones, which read as sparkle over the letters)
+  const TWINKLE_T = 1.8; // s: the shimmer after her tap on the "!" runs back through the letters over this long
+  const sparkleAt = (x, y, vx, vy, big, g = 140, lo = 0, lifeK = 1) => { // page coords (g: their fall, px/s^2; small = they hang and
+    // twinkle; lo: the darkest red allowed, 3 = only the light ones; 'bg' = the section's red (bgSpark), for the letters)
     if (glints.length > 900) return;
-    glints.push({ x, y, vx, vy, g, life: 0, max: 0.8 + Math.random() * 1.1, s: big ? 14 + Math.random() * 12 : 4 + Math.random() * 8,
-      tw: 14 + Math.random() * 26, ph: Math.random() * 6.28, k: lo + ((Math.random() * (redSparks.length - lo)) | 0) });
+    glints.push({ x, y, vx, vy, g, life: 0, max: (0.8 + Math.random() * 1.1) * lifeK, s: big ? 14 + Math.random() * 12 : 4 + Math.random() * 8,
+      tw: 14 + Math.random() * 26, ph: Math.random() * 6.28, k: lo === 'bg' ? -1 : lo + ((Math.random() * (redSparks.length - lo)) | 0) });
   };
   const dingAt = (cx, cy, size = 1) => { // client coords: her wand strikes the page (size < 1: a little tap, no shudder)
     const k = fh / 300 * size;
@@ -502,7 +516,7 @@ export function initFairy(section, { phone = false } = {}) {
         const u = p.life / p.max, tw = 0.55 + 0.45 * Math.sin(p.life * p.tw + p.ph);
         c.globalAlpha = (u < 0.1 ? u / 0.1 : u > 0.6 ? (1 - u) / 0.4 : 1) * tw;
         const s = p.s * (0.75 + 0.25 * tw);
-        c.drawImage(redSparks[p.k], p.x - s / 2, p.y - sy - s / 2, s, s);
+        c.drawImage(p.k < 0 ? bgSpark : redSparks[p.k], p.x - s / 2, p.y - sy - s / 2, s, s);
       }
       c.globalCompositeOperation = 'lighter'; // her spark
       if (ding) { // a tap: a flash, the star flare, two shock rings (small: the spark, flash + flare only)
@@ -637,13 +651,17 @@ export function initFairy(section, { phone = false } = {}) {
   // settle pops whatever's left the same way.
   const GLOW_R = 6.2, GLOW_CORE = 0.42, GQ = 2.5; // GQ: css px per cell of the glow's maps; the feather = the outer 58% of R
   const GLOW_PASSES = (() => { // image px: [[x0, y0], [x1, y1]] along the pass + the lines it lights
-    const L = MS.lines, l = L[1], yAt = (x) => l[1] + (l[3] - l[1]) * (x - l[0]) / (l[2] - l[0]) - 20;
+    const L = MS.lines, l = L[1], yAt = (x) => l[1] + (l[3] - l[1]) * (x - l[0]) / (l[2] - l[0]) - (MS.passOff ?? 20);
     const x0 = Math.min(...L.map((q) => q[0])) - MS.w * 0.05, x1 = Math.max(...L.map((q) => q[2])) + MS.w * 0.03;
     return [{ ends: [[x0, yAt(x0)], [x1, yAt(x1)]], lines: [0, 1, 2] }];
   })();
   let gRev = null, gW = 0, gH = 0, gMap = null, gMapX = null, gID = null, gLines = null, gDirty = false, gLive = 0, gLight = null;
   let gHot = null, gHotMap = null, gHotX = null, gHotID = null, gHotN = 0, gLet = null, flashL = null;
   const glowR = () => MS.lightR * GLOW_R * mw / MS.w; // css px
+  // glowR() is about half the message's width, so a circle that size would cover her body and light letters well ahead
+  // of the wand. The light is an upright ellipse centred on the wand instead: GLOW_RX of glowR() across (it lights
+  // only what the wand is passing), GLOW_RY of it up and down (enough to reach the outer lines from the middle pass).
+  const GLOW_RX = 0.28, GLOW_RY = 0.8;
   const glowF = (d) => (d < GLOW_CORE ? 1 : d >= 1 ? 0 : 1 - ((u) => u * u * (3 - 2 * u))((d - GLOW_CORE) / (1 - GLOW_CORE)));
   const grain = (i, j) => 0.05 + 0.92 * hash(i * 7 + 3, j * 13 + 5); // a cell's own threshold
   const glowResize = () => {
@@ -657,9 +675,9 @@ export function initFairy(section, { phone = false } = {}) {
     gW = gw; gH = gh;
     [gMap, gMapX] = sheet(gw, gh); gID = gMapX.createImageData(gw, gh); gID.data.fill(255);
     [gHotMap, gHotX] = sheet(gw, gh); gHotID = gHotX.createImageData(gw, gh); gHotID.data.fill(255);
-    // The letters in her glow are a hotter pure red that settles to #DB0000; her light on the page is a warm red;
-    // the pops flash the light red of the sparkles.
-    hotL = tintOf('rgb(244,0,0)', W, H); flashL = tintOf('rgb(255,138,128)', W, H); [inkCv, inkx] = sheet(W, H);
+    // The letters in her glow are a hotter pure red that settles to the letters' own colour; her light on the page is a
+    // warm red; the pops flash the section's red (#FF3008).
+    hotL = tintOf('rgb(244,0,0)', W, H); flashL = tintOf('rgb(255,48,8)', W, H); [inkCv, inkx] = sheet(W, H);
     const [, m] = sheet(gw, gh); m.drawImage(letters, 0, 0, gw, gh);
     const md = m.getImageData(0, 0, gw, gh).data, k = mw / MS.w / GQ;
     const L = MS.lines.map((l) => l.map((v) => v * k)), per = L.map(() => []);
@@ -681,7 +699,7 @@ export function initFairy(section, { phone = false } = {}) {
     gRev[q] = 1; gHot[q] = 1; gHotN = 1; gDirty = true;
     if (gLet[q] && Math.random() < (phone ? 0.06 : 0.08)) {
       sparkleAt(br.left + ((q % gW) + Math.random()) * GQ, br.top + scrollY + (((q / gW) | 0) + Math.random()) * GQ,
-        (Math.random() - 0.5) * 24, -8 - Math.random() * 26, Math.random() < 0.04, 12, 3);
+        (Math.random() - 0.5) * 24, -8 - Math.random() * 26, Math.random() < 0.04, 12, 'bg');
       ensureChips();
     }
   };
@@ -696,10 +714,10 @@ export function initFairy(section, { phone = false } = {}) {
     inkx.globalCompositeOperation = 'source-in'; inkx.drawImage(letters, 0, 0, W, H);
     c.drawImage(inkCv, 0, 0);
     if (gLive > 0.01 && gLight) { // the letters in her glow right now, lit warmer
-      const x = gLight[0] * mdpr, y = gLight[1] * mdpr, r = gLight[2] * mdpr, gr = inkx.createRadialGradient(x, y, 0, x, y, r);
+      const x = gLight[0] * mdpr, y = gLight[1] * mdpr, r = gLight[2] * mdpr, gr = inkx.createRadialGradient(0, 0, 0, 0, 0, r);
       [[0, 1], [GLOW_CORE, 1], [0.6, 0.84], [0.75, 0.5], [0.88, 0.16], [1, 0]].forEach(([o, a]) => gr.addColorStop(o, `rgba(255,255,255,${a})`));
       inkx.globalCompositeOperation = 'source-over'; inkx.clearRect(0, 0, W, H);
-      inkx.fillStyle = gr; inkx.fillRect(x - r, y - r, r * 2, r * 2);
+      inkx.save(); inkx.translate(x, y); inkx.scale(GLOW_RX, GLOW_RY); inkx.fillStyle = gr; inkx.fillRect(-r, -r, r * 2, r * 2); inkx.restore(); // (the light's ellipse)
       inkx.globalCompositeOperation = 'source-in'; inkx.drawImage(hotL, 0, 0, W, H);
       c.globalAlpha = 0.7 * gLive; c.drawImage(inkCv, 0, 0); c.globalAlpha = 1;
     }
@@ -733,16 +751,16 @@ export function initFairy(section, { phone = false } = {}) {
     if (!gRev) return false;
     const br = msg.getBoundingClientRect(), R = glowR();
     let near = false;
-    if (state === 'seek' && !reduce && msgState === 'hidden' && !(back && back.ph === 'in')) { // (only at work: flying past it on her way in or out lights nothing; nor her wand swinging round as she turns her back)
-      const so = starOff(), sx = pos.x + so.x - br.left, sy = pos.y + swapY + so.y - br.top, Ro = R * 1.25;
-      near = sx > -Ro && sx < br.width + Ro && sy > -Ro && sy < br.height + Ro;
+    if (state === 'seek' && !reduce && msgState === 'hidden' && gSeq && gSeq.ph !== 'ready') { // (only once the sweep is under way: flying in, turning her back and settling at the start light nothing)
+      const so = starOff(), sx = pos.x + so.x - br.left, sy = pos.y + swapY + so.y - br.top, Rox = R * GLOW_RX * 1.25, Roy = R * GLOW_RY * 1.25;
+      near = sx > -Rox && sx < br.width + Rox && sy > -Roy && sy < br.height + Roy;
       if (near) {
         gLight = [sx, sy, R];
-        const Rm = R / GQ, cx = sx / GQ, cy = sy / GQ, Rx = Rm * 1.25;
-        const i0 = Math.max(0, Math.floor(cx - Rx)), i1 = Math.min(gW - 1, Math.ceil(cx + Rx)), j0 = Math.max(0, Math.floor(cy - Rx)), j1 = Math.min(gH - 1, Math.ceil(cy + Rx));
+        const Ax = R * GLOW_RX / GQ, Ay = R * GLOW_RY / GQ, cx = sx / GQ, cy = sy / GQ; // the ellipse's radii, in cells
+        const i0 = Math.max(0, Math.floor(cx - Ax * 1.25)), i1 = Math.min(gW - 1, Math.ceil(cx + Ax * 1.25)), j0 = Math.max(0, Math.floor(cy - Ay * 1.25)), j1 = Math.min(gH - 1, Math.ceil(cy + Ay * 1.25));
         for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
           const q = j * gW + i; if (gRev[q] >= 1) continue;
-          const dn = Math.hypot(i + 0.5 - cx, j + 0.5 - cy) / Rm; if (dn > 1.25) continue;
+          const dn = Math.hypot((i + 0.5 - cx) / Ax, (j + 0.5 - cy) / Ay); if (dn > 1.25) continue;
           const nz = 0.62 * vnoise(i, j, 7) + 0.38 * vnoise(i + 91, j + 37, 3) - 0.5; // the ragged edge
           const f = glowF(dn + nz * 0.7 * clamp(0, (dn - GLOW_CORE * 0.7) / 0.35, 1));
           if (f >= grain(i, j)) gPop(q, br); // the grain: it pops whole (nothing before that: specks on bare page)
@@ -1010,12 +1028,12 @@ export function initFairy(section, { phone = false } = {}) {
   // twinkle of red glints runs back through the letters from it.
   const SWASH = (() => { // image px: a dense polyline + its running length
     const [x0, y0, x1, y1] = MS.lines[2], L = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L, nx = -uy, ny = ux;
-    const sp = MS.lightR / 0.62, off = 70 + sp * 0.3; // under the letters (they reach 70 px below the line's centre)
+    const sp = MS.lightR / 0.62, off = (MS.under ?? 70) + sp * 0.3; // under the letters (they reach MS.under px below the line's centre)
     const P = [], at = (a, b) => P.push([x0 + ux * a + nx * b, y0 + uy * a + ny * b]);
     // one stroke, left to right, a slight sag, a little flick up at its end; its dust hangs 8-10 s
     for (let i = 0; i <= 80; i++) { const t = i / 80, fl = t > 0.9 ? ((t - 0.9) / 0.1) ** 2 : 0; at(L * (-0.04 + 1.08 * t), off + sp * 0.07 * Math.sin(Math.PI * t) - sp * 0.06 * t - sp * 0.22 * fl); }
     const C = [0]; for (let i = 1; i < P.length; i++) C.push(C[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
-    return { P, C, bang: [1630, 290] }; // bang: the "!" (its blob spans x 1584-1673, y 217-372)
+    return { P, C, bang: MS.bang || [1630, 290] }; // bang: the "!" (image px, from the message's data)
   })();
   let letterPts = null; // image px, a coarse sampling of the letters, nearest the "!" first (the tap's twinkle)
   const lettersNearBang = () => {
@@ -1075,9 +1093,10 @@ export function initFairy(section, { phone = false } = {}) {
           const dx = a1[0] - a0[0]; if (Math.abs(dx) > Math.abs(a1[1] - a0[1]) * 0.6) underFace = dx > 0 ? 1 : -1;
           let n = C.k, bd = 1e9; // the dust: up to the point of the stroke nearest her wand
           for (let j = C.k; j <= Math.min(P.length - 1, i + 2); j++) { const q = cl(j), d = Math.hypot(q[0] - star.x, q[1] - star.y); if (d < bd) { bd = d; n = j; } }
+          const hw = clamp(3, br.width * 0.014, 10); // the stroke's half-width, with the message's size
           for (let j = C.k; j < n; j++) {
             const q0 = cl(j), q1 = cl(j + 1), d = Math.hypot(q1[0] - q0[0], q1[1] - q0[1]);
-            for (let u = 0; u < d; u += 2) lay(q0[0] + (q1[0] - q0[0]) * u / d, q0[1] + (q1[1] - q0[1]) * u / d + scrollY);
+            for (let u = 0; u < d; u += 2) lay(q0[0] + (q1[0] - q0[0]) * u / d, q0[1] + (q1[1] - q0[1]) * u / d + scrollY, hw);
           }
           C.k = n;
           if (C.t >= C.D + 0.15) { C.ph = 'bang'; C.t = 0; }
@@ -1097,16 +1116,16 @@ export function initFairy(section, { phone = false } = {}) {
         } else { // the twinkle runs back through the letters from the "!", then she drifts off to her spot
           const L = lettersNearBang();
           if (L) {
-            const upto = Math.min(L.length, Math.floor(L.length * Math.min(1, C.t / 0.7)));
+            const upto = Math.min(L.length, Math.floor(L.length * Math.min(1, C.t / TWINKLE_T)));
             for (; C.n < upto; C.n++) if (Math.random() < 0.13) { // (a higher rate hides the words for a beat)
               const q = L[C.n];
               sparkleAt(br.left + (q[0] + (Math.random() - 0.5) * 8) * sxk, br.top + scrollY + (q[1] + (Math.random() - 0.5) * 8) * syk,
-                (Math.random() - 0.5) * 16, -6 - Math.random() * 20, false, 10, 3);
+                (Math.random() - 0.5) * 10, -4 - Math.random() * 12, false, 6, 'bg', 2.6); // (a long shimmer: 2-4.9 s each, drifting little)
             }
             ensureChips(); kickMsg();
           }
           p = [bang[0] - 30 * k * underFace, bang[1] - 40 * k]; w = 5;
-          if (C.t > 0.9) { setMode(live ? 'play' : 'rest'); circ = null; return { target: hoverSpot(t), w: 5 }; }
+          if (C.t > TWINKLE_T + 0.6) { setMode(live ? 'play' : 'rest'); circ = null; return { target: hoverSpot(t), w: 5 }; }
         }
         return { target: { x: p[0] - so.x, y: p[1] - so.y }, w };
       }
@@ -1297,10 +1316,13 @@ export function initFairy(section, { phone = false } = {}) {
           if (!back && d < fh * 1.1) backIn();
           const turningRound = back && back.ph === 'in';
           if (turningRound) { p = [sx, sy]; w = 8; }
-          if ((d < 16 * k && !turningRound) || stateT > 3) gSeq = { i: 0, ph: 'line', t: 0, n: 0 };
+          if ((d < 16 * k && !turningRound) || stateT > 3) gSeq = { i: 0, ph: 'ready', t: 0, n: 0 };
         } else {
           const G = gSeq, [a, b] = Lc[G.i]; G.t += dt;
-          if (G.ph === 'line') { // along it, easing in and out
+          if (G.ph === 'ready') { // settled at the start, back to us: a breath, wand lifted and lowered, then the sweep
+            const u = Math.min(1, G.t / 0.8); p = [a[0], a[1] - 10 * k * Math.sin(Math.PI * u)]; w = 9;
+            if (G.t >= 0.8) { G.ph = 'line'; G.t = 0; }
+          } else if (G.ph === 'line') { // along it, easing in and out
             const D = Math.max(0.6 / SPEED, Math.hypot(b[0] - a[0], b[1] - a[1]) / Math.max(80 * SPEED, Math.min(mw * 1.1 * SPEED, calmV() * 0.9))), e = 0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, G.t / D));
             p = [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e]; w = 17; seekFace = b[0] > a[0] ? 1 : -1;
             if (G.t >= D && (Math.hypot(sx - b[0], sy - b[1]) < 14 * k || G.t > D + 1.2)) { G.ph = 'check'; G.t = 0; G.at = [b[0] - br.left, b[1] - br.top]; }
@@ -1391,9 +1413,10 @@ export function initFairy(section, { phone = false } = {}) {
     dctx.clearRect(0, 0, dust.width, dust.height);
     if (REVEAL === 'glow' && gLive > 0.01) { // ?reveal=glow: the page brightens round her wand
       const so = starOff(), x = pos.x + so.x, y = pos.y + swapY + so.y, R = glowR();
-      const gr = dctx.createRadialGradient(x, y, 0, x, y, R);
+      const gr = dctx.createRadialGradient(0, 0, 0, 0, 0, R);
       gr.addColorStop(0, `rgba(255,92,52,${(0.2 * gLive).toFixed(3)})`); gr.addColorStop(0.35, `rgba(255,72,36,${(0.1 * gLive).toFixed(3)})`); gr.addColorStop(1, 'rgba(255,60,24,0)');
-      dctx.fillStyle = gr; dctx.fillRect(x - R, y - R, R * 2, R * 2);
+      dctx.save(); dctx.translate(x, y); dctx.scale(GLOW_RX, GLOW_RY); // the same ellipse as the light that reveals
+      dctx.fillStyle = gr; dctx.fillRect(-R, -R, R * 2, R * 2); dctx.restore();
     }
     for (let i = parts.length - 1; i >= 0; i--) {
       const p = parts[i];
